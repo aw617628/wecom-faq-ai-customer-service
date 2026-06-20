@@ -1,0 +1,2027 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>客服后台</title>
+  <style>
+    *{box-sizing:border-box} body{font-family:Arial,sans-serif;margin:0;background:#f4f6fb;color:#111827}
+    .layout{display:grid;grid-template-columns:360px 1fr 340px;height:100vh}
+    .panel{background:#fff;border-right:1px solid #e5e7eb}
+    .left{padding:14px;overflow:auto}.mid{padding:16px;display:flex;flex-direction:column}.right{padding:16px;overflow:auto}
+    .title{font-size:18px;font-weight:700;margin-bottom:12px}
+    .toolbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+    .filters,.searchRow,.stats{display:flex;gap:8px;flex-wrap:wrap}
+    .tab,.ghost,.danger,.secondary{padding:10px 14px;border:none;border-radius:10px;cursor:pointer}
+    .tab{background:#e5e7eb;color:#111827}.tab.active{background:#2563eb;color:#fff}.ghost{background:#111827;color:#fff}.danger{background:#b91c1c;color:#fff}.secondary{background:#4b5563;color:#fff}
+    .searchRow input,.assign input,.metaBox textarea,.metaBox input{flex:1;min-width:180px;padding:10px 12px;border:1px solid #d1d5db;border-radius:10px}
+    .item{padding:12px;border:1px solid #e5e7eb;border-radius:12px;margin-bottom:10px;cursor:pointer;background:#fff}
+    .item.active{border-color:#2563eb;background:#eff6ff}
+    .item.waitingItem{border-color:#fca5a5;background:#fff7f7}
+    .clamp6{display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+    .meta{font-size:12px;color:#6b7280}.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;background:#eef2ff;color:#3730a3}
+    .badge.closed{background:#f3f4f6;color:#4b5563}.badge.unread{background:#fee2e2;color:#991b1b}.badge.tag{background:#ecfccb;color:#3f6212}
+    .clickableTag{cursor:pointer;transition:all .15s ease}.clickableTag:hover{transform:translateY(-1px);box-shadow:0 2px 6px rgba(0,0,0,.08)}
+    .badge.pending{background:#fef3c7;color:#92400e}.badge.resolved{background:#dcfce7;color:#166534}.badge.open{background:#dbeafe;color:#1d4ed8}
+    .badge.source{background:#ede9fe;color:#5b21b6}.badge.device{background:#ecfeff;color:#155e75}
+    .badge.stage-new{background:#fee2e2;color:#991b1b}.badge.stage-follow{background:#fef3c7;color:#92400e}.badge.stage-replied{background:#dcfce7;color:#166534}
+    .priority-high{border-left:4px solid #f59e0b}.priority-urgent{border-left:4px solid #dc2626}.priority-low{border-left:4px solid #9ca3af}
+    .preview{font-size:13px;color:#374151;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    #messages{flex:1;overflow:auto;background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:14px}
+    .msgWrap{display:flex;flex-direction:column;margin:10px 0}.msgWrap.agent{align-items:flex-end}
+    .timeDivider{display:flex;justify-content:center;margin:14px 0;color:#6b7280;font-size:12px}
+    .timeDivider span{background:#f3f4f6;border-radius:999px;padding:4px 10px}
+    .msg{padding:10px 12px;border-radius:12px;max-width:75%;line-height:1.5;white-space:pre-wrap}
+    .msg.visitor{background:#f3f4f6}.msg.agent{background:#dbeafe}.msg.system{background:#fef3c7;border:1px dashed #f59e0b}
+    .time{font-size:12px;color:#6b7280;margin-top:4px}
+    .metaLine{font-size:12px;color:#6b7280;margin-top:4px}
+    .copyHint{font-size:12px;color:#059669;min-height:18px;margin-top:6px}
+    .waitReply{color:#b91c1c;font-weight:700}
+    .replyDone{color:#065f46}
+    .waitLevel1{color:#b45309;font-weight:700}
+    .waitLevel2{color:#b91c1c;font-weight:700}
+    .waitLevel3{color:#7f1d1d;font-weight:800}
+    .ringing{animation:ringPulse 1.2s ease-in-out infinite}
+    @keyframes ringPulse{0%{box-shadow:0 0 0 0 rgba(239,68,68,.35)}70%{box-shadow:0 0 0 10px rgba(239,68,68,0)}100%{box-shadow:0 0 0 0 rgba(239,68,68,0)}}
+    .composer{display:flex;gap:10px;margin-top:12px}.composer input{flex:1;padding:12px;border:1px solid #d1d5db;border-radius:10px}.composer button{padding:12px 18px;border:none;background:#2563eb;color:#fff;border-radius:10px;cursor:pointer}
+    .card{border:1px solid #e5e7eb;border-radius:12px;padding:12px;margin-bottom:12px}.small{font-size:13px;color:#6b7280}.stat{padding:10px 12px;border-radius:12px;background:#eef2ff;color:#3730a3;font-weight:700}
+    .empty{display:flex;align-items:center;justify-content:center;height:100%;color:#6b7280}
+    .assign{display:flex;gap:8px;margin-top:10px}.metaBox{display:flex;flex-direction:column;gap:8px}
+    .metaBox textarea{min-height:88px;resize:vertical}.quickActions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+    .quickToolbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;margin-bottom:8px}
+    .mobileOnly{display:none}
+    @media (max-width: 1180px){
+      .layout{grid-template-columns:320px 1fr;height:auto;min-height:100vh}
+      .right{grid-column:1 / span 2;border-top:1px solid #e5e7eb}
+      .panel{border-right:none}
+      .left,.mid,.right{min-height:auto}
+    }
+    @media (max-width: 760px){
+      body{background:#fff}
+      .layout{display:flex;flex-direction:column;height:auto;min-height:100vh}
+      .panel{border-right:none;border-bottom:1px solid #e5e7eb}
+      .left,.mid,.right{padding:12px}
+      .toolbar,.filters,.searchRow,.assign,.composer,.quickToolbar{flex-direction:column;align-items:stretch}
+      .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+      .tab,.ghost,.danger,.secondary,.composer button,.assign button{width:100%}
+      .searchRow input,.assign input,.metaBox textarea,.metaBox input,.composer input,#priorityFilter,#sortFilter,#statusSelect,#prioritySelect,#quickReplyCategory{min-width:0;width:100%}
+      .quickActions button{width:calc(50% - 4px)}
+      .msg{max-width:88%}
+      #messages{min-height:320px;max-height:none}
+      .title{font-size:17px}
+      .card{padding:10px;margin-bottom:10px}
+      .small{font-size:12px;line-height:1.45}
+      .stat{padding:8px 10px}
+      #summaryBox,#auditBox,#recentFilesBox,#popularTagsBox,#historyBox,#conversationSummaryBox{font-size:12px;line-height:1.45}
+      .mobileOnly{display:block}
+    }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <div class="panel left">
+    <div class="toolbar">
+      <div class="title">会话列表</div>
+      <button class="ghost" onclick="reloadAll()">刷新</button><button class="ghost" onclick="exportConversations()">导出CSV</button><button class="ghost" onclick="jumpToTop()">回到顶部</button><button class="ghost" onclick="jumpToLatest()">定位最新</button><button class="ghost" onclick="copyMessages()">复制会话内容</button><button class="ghost" onclick="copySummary()">复制摘要</button><button class="ghost" onclick="openLatestVisitorConversation()">跳到最新访客消息</button>
+    </div>
+    <div class="stats" style="margin-bottom:12px;">
+      <div class="stat">总会话 <span id="statTotal">0</span></div>
+      <div class="stat">进行中 <span id="statOpen">0</span></div>
+      <div class="stat">未读 <span id="statUnread">0</span></div>
+      <div class="stat">待回复 <span id="statWaiting">0</span></div>
+      <div class="stat">SLA超时 <span id="statSlaTimeout">0</span></div>
+      <div class="stat">今日新建 <span id="statTodayConversations">0</span></div>
+      <div class="stat">今日访客消息 <span id="statTodayVisitorMessages">0</span></div>
+      <div class="stat">今日客服回复 <span id="statTodayAgentMessages">0</span></div>
+      <div class="stat">队列数 <span id="statQueueCount">0</span></div>
+    </div>
+    <div class="filters" style="margin-bottom:12px;">
+      <button id="tab-all" class="tab active" onclick="setFilter('all')">全部</button>
+      <button id="tab-open" class="tab" onclick="setFilter('open')">进行中</button>
+      <button id="tab-pending" class="tab" onclick="setFilter('pending')">待处理</button>
+      <button id="tab-resolved" class="tab" onclick="setFilter('resolved')">已解决</button>
+      <button id="tab-closed" class="tab" onclick="setFilter('closed')">已关闭</button>
+      <button id="tab-unread" class="tab" onclick="toggleUnreadOnly()">仅未读（0）</button>
+      <button id="tab-waiting" class="tab" onclick="toggleWaitingOnly()">仅待回复（0）</button>
+      <button id="tab-sla" class="tab" onclick="toggleSlaOnly()">SLA超时（0）</button>
+      <button id="tab-watched" class="tab" onclick="toggleWatchedOnly()">仅关注</button>
+    </div>
+    <div class="searchRow" style="margin-bottom:12px;">
+      <input id="searchInput" placeholder="搜索访客 / 消息 / 客服 / 标签 / 备注" onkeydown="if(event.key==='Enter') reloadAll()" />
+      <select id="searchMode" style="padding:10px 12px;border:1px solid #d1d5db;border-radius:10px" onchange="reloadAll()"><option value="all">综合搜索</option><option value="message">仅搜消息内容</option></select>
+      <button class="ghost" onclick="reloadAll()">搜索</button><button class="ghost" onclick="clearSearch()">清空搜索</button>
+    </div>
+    <div class="searchRow" style="margin-bottom:12px;">
+      <select id="priorityFilter" style="padding:10px 12px;border:1px solid #d1d5db;border-radius:10px" onchange="reloadAll()"><option value="all">全部优先级</option><option value="low">低</option><option value="normal">普通</option><option value="high">高</option><option value="urgent">紧急</option></select>
+      <select id="queueFilter" style="padding:10px 12px;border:1px solid #d1d5db;border-radius:10px" onchange="reloadAll()"><option value="all">全部队列</option></select>
+      <select id="groupFilter" style="padding:10px 12px;border:1px solid #d1d5db;border-radius:10px" onchange="reloadAll()"><option value="all">全部客服组</option></select>
+      <label class="small" style="display:flex;align-items:center;gap:6px;padding:0 8px;"><input id="unassignedOnly" type="checkbox" onchange="reloadAll()" /> 仅待接待</label>
+      <label class="small" style="display:flex;align-items:center;gap:6px;padding:0 8px;"><input id="pendingGroupOnly" type="checkbox" onchange="reloadAll()" /> 仅挂起到客服组</label>
+      <input id="agentFilter" placeholder="按客服筛选" onkeydown="if(event.key==='Enter') reloadAll()" />
+      <input id="tagFilter" placeholder="按标签筛选" onkeydown="if(event.key==='Enter') reloadAll()" />
+      <select id="sortFilter" style="padding:10px 12px;border:1px solid #d1d5db;border-radius:10px" onchange="reloadAll()"><option value="smart">智能优先</option><option value="updated_desc">最近更新</option><option value="updated_asc">最早更新</option><option value="unread_desc">未读优先</option><option value="priority_desc">优先级优先</option><option value="created_desc">最近创建</option></select>
+      <select id="pageLimitSelect" style="padding:10px 12px;border:1px solid #d1d5db;border-radius:10px" onchange="changeConversationPageLimit()"><option value="50">50条/页</option><option value="100" selected>100条/页</option><option value="200">200条/页</option></select>
+      <button class="ghost" onclick="toggleCompactMode()" id="compactModeBtn">紧凑模式</button>
+    </div>
+    <div class="card metaBox" style="margin-bottom:12px;">
+      <div class="small">批量操作（先勾选会话）</div>
+      <div class="assign">
+        <button class="ghost" onclick="selectVisibleConversations()">全选当前结果</button>
+        <button class="ghost" onclick="clearSelectedConversations()">清空选择</button>
+      </div>
+      <div class="small" id="bulkSelectionText">已选择 0 个会话</div>
+      <div class="assign">
+        <select id="bulkStatusSelect" style="flex:1;padding:10px 12px;border:1px solid #d1d5db;border-radius:10px"><option value="open">批量改为进行中</option><option value="pending">批量改为待处理</option><option value="resolved">批量改为已解决</option><option value="closed">批量改为已关闭</option></select>
+        <button onclick="bulkUpdateStatus()">批量改状态</button>
+      </div>
+      <div class="assign">
+        <select id="bulkPrioritySelect" style="flex:1;padding:10px 12px;border:1px solid #d1d5db;border-radius:10px"><option value="low">批量低优先级</option><option value="normal">批量普通优先级</option><option value="high">批量高优先级</option><option value="urgent">批量紧急优先级</option></select>
+        <button onclick="bulkUpdatePriority()">批量改优先级</button>
+      </div>
+      <div class="assign">
+        <input id="bulkAgentInput" placeholder="批量指派客服，例如 客服B" />
+        <button onclick="bulkAssignAgent()">批量指派</button>
+      </div>
+      <div class="assign">
+        <input id="bulkTagsInput" placeholder="批量追加标签，逗号分隔" />
+        <button onclick="bulkMergeTags()">批量加标签</button>
+      </div>
+      <div class="assign">
+        <button onclick="bulkPinSelected(true)">批量置顶</button>
+        <button onclick="bulkPinSelected(false)">批量取消置顶</button>
+      </div>
+    </div>
+    <div class="small" id="searchCountText" style="margin-bottom:8px;">搜索结果：0</div><div id="list"></div><div class="assign" style="margin-top:10px;gap:8px;flex-wrap:wrap;"><button class="ghost" id="prevPageBtn" onclick="changeConversationPage(-1)">上一页</button><button class="ghost" id="loadMoreBtn" onclick="loadMoreConversations()" style="display:none;">加载更多</button><button class="ghost" id="nextPageBtn" onclick="changeConversationPage(1)">下一页</button><div class="small" id="pageInfoText" style="display:flex;align-items:center;">当前显示 0 / 0</div></div>
+  </div>
+  <div class="mid" id="workbenchPanel">
+    <div class="toolbar">
+      <div class="title">客服工作台</div>
+      <div class="filters">
+        <button class="ghost mobileOnly" onclick="scrollToConversationList()">返回会话列表</button>
+        <button class="ghost mobileOnly" onclick="scrollToMessages()">跳到消息区</button>
+        <button class="ghost mobileOnly" onclick="scrollToInfoPanel()">跳到信息区</button>
+        <button class="danger" onclick="logout()">退出登录</button>
+        <button id="reopenBtn" class="ghost" onclick="reopenConversation()">重新打开</button><button class="ghost" onclick="markAllRead()">全部标已读</button>
+        <button id="closeBtn" class="ghost" onclick="closeConversation()">关闭会话</button><button id="pinBtn" class="ghost" onclick="togglePin()">置顶会话</button><button id="watchBtn" class="ghost" onclick="toggleWatch()">关注会话</button><button class="ghost" onclick="applySnoozePreset(30)">稍后30分</button><button class="ghost" onclick="clearSnooze()">取消稍后</button>
+      </div>
+    </div>
+    <div class="card" id="conversationFocusCard" style="margin-bottom:12px;">
+      <div class="small">当前处理重点</div>
+      <div id="conversationFocusText" class="small">请选择左侧会话开始处理</div>
+      <div id="conversationLatestText" class="small" style="margin-top:8px;color:#374151;">最后消息摘要：-</div>
+    </div>
+    <div class="small" id="messageCountText" style="margin-bottom:8px;">消息条数：0</div><div class="small" id="copyHintText" style="margin-bottom:8px;color:#059669;min-height:18px;"></div><div id="messagesPanel"><div id="messages"><div class="empty">请选择左侧会话开始处理</div></div></div>
+    <div class="quickToolbar">
+      <input id="quickReplySearch" placeholder="搜索快捷回复" oninput="renderQuickReplies()" />
+      <select id="quickReplyCategory" style="padding:10px 12px;border:1px solid #d1d5db;border-radius:10px" onchange="renderQuickReplies()"><option value="all">全部分类</option></select>
+      <button class="ghost" onclick="toggleFavoriteOnly()" id="favoriteFilterBtn">仅看常用</button>
+    </div>
+    <div class="quickActions" id="quickReplyFavoritesBox"></div>
+    <div class="quickActions" id="quickReplyBox"></div>
+    <div class="card metaBox" style="margin-top:12px;">
+      <div class="small">快捷回复模板（每行一条，支持 `分类::内容`）</div>
+      <textarea id="quickReplyEditor" placeholder="例如：您好，我们已收到您的问题"></textarea>
+      <div class="assign"><button onclick="saveQuickReplies()">保存模板</button><button onclick="clearQuickReplyEditor()">清空模板框</button></div>
+    </div>
+    <div class="composer">
+      <input id="content" placeholder="输入回复内容" oninput="saveDraft()" onkeydown="if(event.key === 'Enter' && !event.shiftKey){ event.preventDefault(); sendReply(); }" />
+      <button onclick="sendReply()">发送</button>
+    </div>
+    <div class="composer">
+      <input id="internalNoteInput" placeholder="输入内部备注（仅客服可见）" onkeydown="if(event.key === 'Enter' && !event.shiftKey){ event.preventDefault(); sendInternalNote(); }" />
+      <button class="secondary" onclick="sendInternalNote()">记内部备注</button>
+    </div>
+    <div class="composer">
+      <input id="adminFileInput" type="file" />
+      <button onclick="uploadAdminFile()">发送文件</button>
+    </div><div class="small" id="adminUploadHint" style="margin-top:6px;">文件发送状态：待发送</div>
+  </div>
+  <div class="panel right" id="infoPanel">
+    <div class="title">访客信息</div>
+    <div class="card"><div class="small">访客ID</div><div id="visitorId">-</div><button class="ghost" style="margin-top:8px;" onclick="copyVisitorId()">复制访客ID</button><div class="small" style="margin-top:8px;">会话ID</div><div id="conversationIdText">-</div><button class="ghost" style="margin-top:8px;" onclick="copyConversationId()">复制会话ID</button></div>
+    <div class="card"><div class="small">访客昵称</div><div id="visitorName">-</div><div class="small" style="margin-top:8px;">来源 / 设备</div><div id="visitorSourceDevice">-</div><div class="small" style="margin-top:8px;">联系方式</div><div id="visitorContact">-</div><div class="small" style="margin-top:8px;">业务画像</div><div id="visitorBusinessInfo">-</div></div>
+    <div class="card metaBox">
+      <div class="small">访客资料</div>
+      <input id="visitorProfileName" placeholder="访客昵称" />
+      <input id="visitorPhone" placeholder="手机号" />
+      <input id="visitorEmail" placeholder="邮箱" />
+      <input id="visitorSource" placeholder="来源" />
+      <input id="visitorReferrer" placeholder="Referrer / 引荐页" />
+      <input id="visitorCampaign" placeholder="投放/渠道标记，例如 TG-042" />
+      <input id="visitorLandingPage" placeholder="落地页 URL" />
+      <input id="visitorOrderNo" placeholder="订单号 / 业务单号" />
+      <input id="visitorBusinessType" placeholder="业务类型，例如 售前 / 售后 / 财务" />
+      <input id="visitorIp" placeholder="IP（可编辑）" />
+      <textarea id="visitorUserAgent" placeholder="User-Agent / 终端信息"></textarea>
+      <textarea id="visitorProfileNote" placeholder="访客备注 / 联系背景"></textarea>
+      <button class="ghost" onclick="saveVisitorProfile()">保存访客资料</button>
+    </div>
+    <div class="card"><div class="small">会话状态</div><div id="convStatus">-</div><div class="assign"><select id="statusSelect" style="flex:1;padding:10px 12px;border:1px solid #d1d5db;border-radius:10px"><option value="open">进行中</option><option value="pending">待处理</option><option value="resolved">已解决</option><option value="closed">已关闭</option></select><button onclick="saveStatus()">保存状态</button></div></div><div class="card"><div class="small">优先级</div><div id="priorityText">-</div><div class="assign"><select id="prioritySelect" style="flex:1;padding:10px 12px;border:1px solid #d1d5db;border-radius:10px"><option value="low">低</option><option value="normal">普通</option><option value="high">高</option><option value="urgent">紧急</option></select><button onclick="savePriority()">保存优先级</button></div></div>
+    <div class="card"><div class="small">最后更新时间</div><div id="updatedAt">-</div><div class="small" style="margin-top:8px;">最近消息时间</div><div id="lastMessageAtText">-</div><div class="small" style="margin-top:8px;">稍后处理至</div><div id="snoozeText">-</div></div><div class="card metaBox"><div class="small">稍后处理</div><input id="snoozeUntilInput" type="datetime-local" /><textarea id="snoozeNoteInput" placeholder="稍后处理备注，例如 等用户回款截图"></textarea><div class="assign"><button class="ghost" onclick="saveSnoozeFromInput()">保存稍后</button><button class="ghost" onclick="clearSnooze()">清除稍后</button></div></div><div class="card"><div class="small">历史会话</div><div id="historyBox" class="small clamp6">选择会话后加载</div></div><div class="card"><div class="small">会话摘要</div><div id="conversationSummaryBox" class="small clamp6">选择会话后加载</div></div><div class="card"><div class="small">处理时间线</div><div id="timelineBox" class="small clamp6">选择会话后加载</div></div>
+    <div class="card"><div class="small">当前登录账号</div><div id="adminUser">-</div><div class="small" id="adminRoleText" style="margin-top:8px;">角色：-</div><div class="small" id="sessionExpireText" style="margin-top:8px;">会话有效期：-</div></div>
+    <div class="card metaBox"><div class="small">修改密码</div><input id="currentPasswordInput" type="password" placeholder="当前密码" /><input id="newPasswordInput" type="password" placeholder="新密码（至少6位）" /><button class="ghost" onclick="changePassword()">保存新密码</button><div class="small" id="passwordChangeHint" style="margin-top:8px;">未修改</div></div>
+    <div class="card metaBox"><div class="small">后台账号管理（管理员）</div><input id="newAdminUsername" placeholder="账号名" /><input id="newAdminDisplayName" placeholder="显示名" /><input id="newAdminPassword" placeholder="密码" /><select id="newAdminRole" style="padding:10px 12px;border:1px solid #d1d5db;border-radius:10px"><option value="agent">客服</option><option value="manager">组长</option><option value="admin">管理员</option><option value="viewer">只读</option></select><div class="assign"><button class="ghost" onclick="saveAdminUser()">保存账号</button><button class="ghost" onclick="loadAdminUsers()">刷新账号列表</button></div><div id="adminUsersBox" class="small clamp6">加载中...</div></div>
+    <div class="card">
+      <div class="small">当前客服</div>
+      <div id="agentId">-</div><button class="ghost" style="margin-top:8px;" onclick="copyAgentId()">复制当前客服</button><div class="small" style="margin-top:8px;">所属队列</div><div id="queueIdText">-</div>
+      <div class="assign">
+        <input id="agentInput" placeholder="输入客服名，例如 客服B" />
+        <button onclick="assignAgent()">指派</button><button onclick="autoAssignConversation()">自动分配</button><button onclick="assignSelf()">自己接手</button><button onclick="claimConversation()">认领</button><button onclick="fillAgentWithCurrentUser()">填入当前账号</button>
+      </div>
+      <div class="assign">
+        <select id="queueSelect" style="flex:1;padding:10px 12px;border:1px solid #d1d5db;border-radius:10px"></select>
+        <select id="transferGroupSelect" style="flex:1;padding:10px 12px;border:1px solid #d1d5db;border-radius:10px"><option value="">不指定客服组</option></select>
+        <button onclick="changeConversationQueue()">切换队列</button>
+      </div>
+      <div class="assign">
+        <input id="transferReasonInput" placeholder="转交原因（可选）" />
+        <button onclick="transferConversation()">转交给上方客服</button><button onclick="transferToQueue()">转组到当前队列</button><button onclick="queueAutoAssignConversation()">转队列并自动分配</button>
+      </div>
+    </div>
+    <div class="card metaBox">
+      <div class="small">会话标签（逗号分隔）</div>
+      <input id="tagsInput" placeholder="例如 VIP,退款,已核实" />
+      <div class="small">内部备注</div>
+      <textarea id="noteInput" placeholder="写给客服内部看的备注，不展示给访客"></textarea>
+      <button class="ghost" onclick="saveMeta()">保存备注/标签</button><button class="ghost" onclick="appendTags()">追加标签</button>
+    </div>
+
+    <div class="card metaBox">
+      <div class="small">FAQ 知识库 / AI 客服</div>
+      <input id="faqSearchInput" placeholder="搜索 FAQ 问题 / 答案 / 分类" onkeydown="if(event.key==='Enter') loadFaqs()" />
+      <div class="assign"><button class="ghost" onclick="loadFaqs()">刷新FAQ</button><button class="ghost" onclick="clearFaqForm()">新建FAQ</button><button class="ghost" onclick="loadAiLogs()">查看AI日志</button></div>
+      <textarea id="faqImportInput" placeholder="批量导入FAQ：支持JSON数组，或每行：问题,答案,分类,标签"></textarea>
+      <div class="assign"><button class="ghost" onclick="importFaqs()">批量导入FAQ</button><button class="ghost" onclick="fillFaqImportExample()">导入示例</button></div>
+      <div id="faqListBox" class="small clamp6">FAQ 未加载</div>
+      <input id="faqIdInput" type="hidden" />
+      <input id="faqQuestionInput" placeholder="标准问题，例如：怎么充值？" />
+      <textarea id="faqAliasesInput" placeholder="相似问法，每行一条，例如：如何充值"></textarea>
+      <textarea id="faqAnswerInput" placeholder="标准答案"></textarea>
+      <input id="faqCategoryInput" placeholder="分类，例如：充值支付" />
+      <input id="faqTagsInput" placeholder="标签，逗号分隔，例如：充值,支付" />
+      <label class="small" style="display:flex;align-items:center;gap:8px;"><input id="faqEnabledInput" type="checkbox" checked /> 启用这条 FAQ</label>
+      <div class="assign"><button class="ghost" onclick="saveFaqItem()">保存FAQ</button><button class="danger" onclick="deleteFaqItem()">删除当前FAQ</button></div>
+      <div class="small" id="faqHintText">等待操作</div>
+      <div class="small" style="margin-top:8px;">AI 问答测试</div>
+      <textarea id="aiQuestionInput" placeholder="输入客户问题，测试是否命中FAQ和AI回复"></textarea>
+      <div class="assign"><button class="ghost" onclick="testAiAnswer()">测试AI回答</button><button class="ghost" onclick="loadAiSettings()">加载AI设置</button></div>
+      <div id="aiAnswerBox" class="small clamp6">AI 测试结果：-</div>
+      <label class="small" style="display:flex;align-items:center;gap:8px;"><input id="aiAutoReplyEnabled" type="checkbox" checked /> 开启自动回复</label>
+      <input id="aiConfidenceThreshold" placeholder="置信度阈值，例如 0.75" />
+      <input id="aiModelInput" placeholder="模型，例如 deepseek-chat" />
+      <input id="aiMaxTokensInput" placeholder="最大回复 tokens，例如 500" />
+      <textarea id="aiFallbackMessageInput" placeholder="转人工提示语"></textarea>
+      <textarea id="aiRiskKeywordsInput" placeholder="风险关键词，逗号分隔"></textarea>
+      <button class="ghost" onclick="saveAiSettings()">保存AI设置</button>
+      <div class="small" id="aiSettingsHint">AI 设置未加载</div>
+      <div class="assign"><button class="ghost" onclick="loadWecomStatus()">企业微信自检</button><button class="ghost" onclick="loadAiStats()">FAQ命中统计</button></div>
+      <div id="wecomStatusBox" class="small clamp6">企业微信自检未运行</div>
+      <div id="aiStatsBox" class="small clamp6">FAQ 统计未加载</div>
+      <div id="aiLogsBox" class="small clamp6">AI 日志未加载</div>
+    </div>
+    <div class="card"><div class="small">系统状态</div><div id="healthText">检测中...</div><div class="small" id="refreshText" style="margin-top:8px;">自动刷新：-</div><div class="small" id="realtimeStatusText" style="margin-top:8px;">实时通道：连接中...</div><div class="small" id="liveAlertText" style="margin-top:8px;">实时提醒：等待数据...</div><div class="small" id="waitingPoolAlertText" style="margin-top:8px;">待接待池：等待数据...</div></div><div class="card metaBox"><div class="small">系统设置</div><input id="settingsDefaultAgent" placeholder="默认客服，例如 客服A" /><input id="settingsDefaultQueueId" placeholder="默认队列，例如 default" /><input id="settingsWaitingSlaMs" placeholder="待回复 SLA（毫秒）" /><input id="settingsAutoRefreshMs" placeholder="列表自动刷新间隔（毫秒）" /><input id="settingsConversationRefreshMs" placeholder="当前会话刷新间隔（毫秒）" /><input id="settingsRealtimePollMs" placeholder="实时通道推送间隔（毫秒）" /><label class="small" style="display:flex;align-items:center;gap:8px;margin-top:8px;"><input id="settingsOfflineMode" type="checkbox" /> 开启离线留言模式</label><input id="settingsOfflineMessage" placeholder="离线留言提示语" /><label class="small" style="display:flex;align-items:center;gap:8px;margin-top:8px;"><input id="settingsCsatEnabled" type="checkbox" checked /> 开启满意度评价</label><button class="ghost" onclick="saveRuntimeSettings()">保存系统设置</button><div class="small" id="runtimeSettingsHint" style="margin-top:8px;">尚未加载系统设置</div></div><div class="card"><div class="small">会话概览</div><div id="summaryBox" class="small clamp6">加载中...</div></div><div class="card metaBox"><div class="small">客服资料 / 值班状态</div><input id="agentProfileDisplayName" placeholder="显示名，例如 客服A" /><input id="agentProfileTitle" placeholder="岗位，例如 夜班客服" /><textarea id="agentProfileNote" placeholder="值班备注 / 专长说明"></textarea><input id="agentProfileQueues" placeholder="可接入队列，逗号分隔，例如 default,sales" /><input id="agentProfileGroups" placeholder="所属客服组，逗号分隔，例如 general,sales-team" /><div class="assign"><button class="ghost" onclick="saveAgentProfile(true)">设为在线</button><button class="ghost" onclick="saveAgentProfile(false)">设为离线</button></div><div class="small" id="agentProfileHint">未加载客服资料</div></div><div class="card"><div class="small">客服工作量</div><div id="agentWorkloadBox" class="small clamp6">加载中...</div></div><div class="card"><div class="small">客服组概览</div><div id="agentGroupsBox" class="small clamp6">加载中...</div></div><div class="card metaBox"><div class="small">客服组配置</div><textarea id="agentGroupEditor" placeholder='每行一个客服组，格式：group_id|名称|描述|优先级|enabled|queue1,queue2'></textarea><button class="ghost" onclick="saveAgentGroups()">保存客服组配置</button><div class="small" id="agentGroupEditorHint">未加载客服组配置</div></div><div class="card"><div class="small">在线客服</div><div id="agentRosterBox" class="small clamp6">加载中...</div></div><div class="card"><div class="small">队列概览</div><div id="queueRosterBox" class="small clamp6">加载中...</div></div><div class="card"><div class="small">待接待池</div><div id="waitingPoolBox" class="small clamp6">加载中...</div></div><div class="card"><div class="small">按客服组待接待池</div><div id="waitingPoolByGroupBox" class="small clamp6">加载中...</div></div><div class="card"><div class="small">满意度概览</div><div id="csatSummaryBox" class="small clamp6">加载中...</div></div><div class="card"><div class="small">最近评价</div><div id="csatRecentBox" class="small clamp6">加载中...</div></div><div class="card"><div class="small">来源统计</div><div id="sourceMetricsBox" class="small clamp6">加载中...</div></div><div class="card"><div class="small">生命周期统计</div><div id="lifecycleMetricsBox" class="small clamp6">加载中...</div></div><div class="card"><div class="small">待接待队列分布</div><div id="waitingPoolMetricsBox" class="small clamp6">加载中...</div></div><div class="card metaBox"><div class="small">队列配置</div><textarea id="queueEditor" placeholder='每行一个队列，格式：queue_id|名称|描述|优先级|enabled'></textarea><button class="ghost" onclick="saveQueueDefinitions()">保存队列配置</button><div class="small" id="queueEditorHint">未加载队列配置</div></div><div class="card"><div class="small">操作记录</div><div id="auditBox" class="small clamp6">加载中...</div></div><div class="card"><div class="small">最近文件</div><div id="recentFilesBox" class="small clamp6">加载中...</div></div><div class="card"><div class="small">热门标签</div><div id="popularTagsBox" class="small clamp6">加载中...</div></div>
+    <div class="card"><div class="small">当前说明</div><div class="small">已补：会话ID显示、快捷回复模板编辑、快捷回复分类/搜索、操作记录、最近文件、热门标签、历史会话、会话概览、动态快捷回复、未读筛选、待回复筛选、智能优先排序、会话状态流转、优先级设置、标签、内部备注、自动刷新分层策略、实时通道状态、消息送达/已读状态、首响/待回复/已解决统计、移动端布局与快捷跳转。</div></div>
+  </div>
+</div>
+<script>
+const token = localStorage.getItem('admin_token');
+const adminUsername = localStorage.getItem('admin_username') || 'admin';
+const adminRole = localStorage.getItem('admin_role') || 'admin';
+const initialHash = location.hash.match(/conversation=([a-f0-9]+)/i);
+if(!token){ location.href='/'; }
+document.getElementById('adminUser').textContent = adminUsername;
+let currentId = '';
+let currentConversation = null;
+let currentFilter = 'all';
+let currentGroupFilter = 'all';
+let refreshLeft = 5;
+let unreadOnly = false;
+let waitingOnly = false;
+let slaOnly = false;
+let watchedOnly = false;
+let quickReplyItems = [];
+let favoriteQuickReplies = [];
+let favoriteOnly = false;
+let compactMode = localStorage.getItem('admin_compact_mode') === '1';
+let selectedConversationIds = new Set();
+let lastConversationItems = [];
+let latestVisitorEvent = null;
+let latestHandledVisitorTs = 0;
+let conversationPageOffset = 0;
+let conversationPageLimit = 100;
+let conversationHasMore = false;
+let conversationTotal = 0;
+let isLoadingMoreConversations = false;
+let runtimeSettings = { waiting_sla_ms: 600000, auto_refresh_ms: 5000, conversation_refresh_ms: 2000, realtime_poll_ms: 3000, default_agent: '客服A', default_queue_id: 'default' };
+let adminPreferencesLoaded = false;
+let reloadTimer = null;
+let conversationRefreshTimer = null;
+async function api(url, options={}){
+  if(url.includes('/api/admin/export/conversations')){ window.location = url; return { ok:true }; }
+  const res = await fetch(url, { ...options, headers: { 'Content-Type':'application/json', 'Authorization':'Bearer ' + token, ...(options.headers||{}) } });
+  if(res.status===401){ localStorage.removeItem('admin_token'); localStorage.removeItem('admin_username'); location.href='/'; return null; }
+  return res.json();
+}
+function fmtTime(v){ return v ? new Date(v).toLocaleString() : '-'; }
+function escapeHtml(str){ return String(str||'').replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s])); }
+function fmtRelativeDuration(ms){
+  if(ms === null || ms === undefined || Number.isNaN(Number(ms))) return '-';
+  const totalSeconds = Math.max(0, Math.floor(Number(ms) / 1000));
+  const days = Math.floor(totalSeconds / 86400);
+  const hours = Math.floor((totalSeconds % 86400) / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  if (days > 0) return `${days}天${hours}小时`;
+  if (hours > 0) return `${hours}小时${minutes}分钟`;
+  if (minutes > 0) return `${minutes}分钟`;
+  return `${totalSeconds}秒`;
+}
+function fmtDuration(ms){
+  return fmtRelativeDuration(ms);
+}
+function sameMinute(a, b){
+  if (!a || !b) return false;
+  const da = new Date(a);
+  const db = new Date(b);
+  return da.getFullYear() === db.getFullYear() && da.getMonth() === db.getMonth() && da.getDate() === db.getDate() && da.getHours() === db.getHours() && da.getMinutes() === db.getMinutes();
+}
+function needsTimeDivider(prev, current){
+  if (!prev) return true;
+  const prevTime = prev?.created_at ? new Date(prev.created_at).getTime() : 0;
+  const currTime = current?.created_at ? new Date(current.created_at).getTime() : 0;
+  return Math.abs(currTime - prevTime) >= 5 * 60 * 1000 || !sameMinute(prev?.created_at, current?.created_at);
+}
+function isWaitingConversation(item){
+  const lastVisitor = item?.last_visitor_message_at ? new Date(item.last_visitor_message_at).getTime() : null;
+  const lastAgent = item?.last_agent_reply_at ? new Date(item.last_agent_reply_at).getTime() : null;
+  return !!lastVisitor && (!lastAgent || lastVisitor > lastAgent);
+}
+function getPriorityWeight(priority){
+  return ({ urgent: 4, high: 3, normal: 2, low: 1 })[String(priority || 'normal')] || 0;
+}
+function getWaitingAgeMs(item){
+  if (!isWaitingConversation(item) || !item?.last_visitor_message_at) return 0;
+  return Math.max(0, Date.now() - new Date(item.last_visitor_message_at).getTime());
+}
+function isSlaTimeoutConversation(item){
+  return Number(item?.sla_timeout_flag || 0) > 0;
+}
+function getReplyWaitInfo(item){
+  const firstVisitor = item?.first_visitor_message_at ? new Date(item.first_visitor_message_at).getTime() : null;
+  const firstAgent = item?.first_agent_reply_at ? new Date(item.first_agent_reply_at).getTime() : null;
+  if (!isWaitingConversation(item)) {
+    if (firstVisitor && firstAgent && firstAgent >= firstVisitor) {
+      return { text: `已首响 · ${fmtRelativeDuration(firstAgent - firstVisitor)}`, className: 'replyDone' };
+    }
+    return { text: '当前无需回复', className: 'replyDone' };
+  }
+  const age = getWaitingAgeMs(item);
+  if (firstVisitor && !firstAgent) {
+    if (isSlaTimeoutConversation(item)) return { text: `首响超时 · 已等待 ${fmtRelativeDuration(age)}`, className: 'waitLevel3' };
+    return { text: `待首响 · 已等待 ${fmtRelativeDuration(age)}`, className: age >= 60 * 1000 ? 'waitLevel2' : 'waitReply' };
+  }
+  if (isSlaTimeoutConversation(item)) return { text: `SLA超时 · 已等待 ${fmtRelativeDuration(age)}`, className: 'waitLevel3' };
+  if (age >= 5 * 60 * 1000) return { text: `待回复 · 已等待 ${fmtRelativeDuration(age)}`, className: 'waitLevel2' };
+  if (age >= 60 * 1000) return { text: `待回复 · 已等待 ${fmtRelativeDuration(age)}`, className: 'waitLevel1' };
+  return { text: '访客刚发来新消息', className: 'waitReply' };
+}
+function compareConversations(a, b, sortMode){
+  if (sortMode === 'updated_asc') return new Date(a?.updated_at || 0) - new Date(b?.updated_at || 0);
+  if (sortMode === 'created_desc') return new Date(b?.created_at || 0) - new Date(a?.created_at || 0);
+  if (sortMode === 'unread_desc') return (Number(b?.unread_count || 0) - Number(a?.unread_count || 0)) || (new Date(b?.updated_at || 0) - new Date(a?.updated_at || 0));
+  if (sortMode === 'priority_desc') return (getPriorityWeight(b?.priority) - getPriorityWeight(a?.priority)) || (new Date(b?.updated_at || 0) - new Date(a?.updated_at || 0));
+  if (sortMode === 'updated_desc') return new Date(b?.updated_at || 0) - new Date(a?.updated_at || 0);
+  const pinDiff = Number(Boolean(b?.pinned)) - Number(Boolean(a?.pinned));
+  if (pinDiff) return pinDiff;
+  const waitingDiff = Number(isWaitingConversation(b)) - Number(isWaitingConversation(a));
+  if (waitingDiff) return waitingDiff;
+  const unreadPresenceDiff = Number(Number(b?.unread_count || 0) > 0) - Number(Number(a?.unread_count || 0) > 0);
+  if (unreadPresenceDiff) return unreadPresenceDiff;
+  const priorityDiff = getPriorityWeight(b?.priority) - getPriorityWeight(a?.priority);
+  if (priorityDiff) return priorityDiff;
+  const waitAgeDiff = getWaitingAgeMs(b) - getWaitingAgeMs(a);
+  if (waitAgeDiff) return waitAgeDiff;
+  const unreadCountDiff = Number(b?.unread_count || 0) - Number(a?.unread_count || 0);
+  if (unreadCountDiff) return unreadCountDiff;
+  return new Date(b?.updated_at || 0) - new Date(a?.updated_at || 0);
+}
+function highlightKeyword(text){ const kw = document.getElementById('searchInput')?.value?.trim(); const safe = escapeHtml(text || ''); if(!kw) return safe; const escapedKw = kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); return safe.replace(new RegExp(escapedKw, 'ig'), m => `<mark>${m}</mark>`); }
+function parseQuickReplyItem(raw){
+  const text = String(raw || '').trim();
+  if (!text) return null;
+  const idx = text.indexOf('::');
+  if (idx === -1) return { category: '默认', content: text, raw: text };
+  const category = text.slice(0, idx).trim() || '默认';
+  const content = text.slice(idx + 2).trim();
+  return content ? { category, content, raw: text } : { category: '默认', content: text, raw: text };
+}
+function renderQuickReplies(){
+  const box = document.getElementById('quickReplyBox');
+  const favoritesBox = document.getElementById('quickReplyFavoritesBox');
+  const categorySelect = document.getElementById('quickReplyCategory');
+  const keyword = (document.getElementById('quickReplySearch')?.value || '').trim().toLowerCase();
+  const category = categorySelect?.value || 'all';
+  box.innerHTML = '';
+  favoritesBox.innerHTML = '';
+  const filtered = quickReplyItems.filter(item => {
+    const hitCategory = category === 'all' || item.category === category;
+    const hitKeyword = !keyword || item.content.toLowerCase().includes(keyword) || item.category.toLowerCase().includes(keyword);
+    const hitFavorite = !favoriteOnly || favoriteQuickReplies.includes(item.raw);
+    return hitCategory && hitKeyword && hitFavorite;
+  });
+  const favorites = quickReplyItems.filter(item => favoriteQuickReplies.includes(item.raw));
+  favorites.forEach(item => {
+    const btn = document.createElement('button');
+    btn.className = 'ghost';
+    btn.textContent = `★ ${item.content.length > 12 ? item.content.slice(0, 12) + '...' : item.content}`;
+    btn.title = item.content;
+    btn.onclick = () => useQuickReply(item.content);
+    favoritesBox.appendChild(btn);
+  });
+  if (!favorites.length) favoritesBox.innerHTML = '<div class="small">暂无常用回复</div>';
+  filtered.forEach(item => {
+    const btn = document.createElement('button');
+    btn.className = favoriteQuickReplies.includes(item.raw) ? 'ghost' : 'secondary';
+    const shortText = item.content.length > 12 ? item.content.slice(0, 12) + '...' : item.content;
+    btn.textContent = item.category && item.category !== '默认' ? `[${item.category}] ${shortText}` : shortText;
+    btn.title = item.content;
+    btn.onclick = () => useQuickReply(item.content);
+    btn.oncontextmenu = async (event) => {
+      event.preventDefault();
+      await toggleQuickReplyFavorite(item.raw);
+    };
+    box.appendChild(btn);
+  });
+  if (!filtered.length) box.innerHTML = '<div class="small">没有匹配的快捷回复</div>';
+}
+function scrollToConversationList(){
+  document.querySelector('.panel.left')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function scrollToMessages(){
+  document.getElementById('messagesPanel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function scrollToInfoPanel(){
+  document.getElementById('infoPanel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function focusWorkbenchOnMobile(){
+  if (window.innerWidth <= 760) {
+    document.getElementById('workbenchPanel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+function showCopyHint(text){
+  const el = document.getElementById('copyHintText');
+  if (!el) return;
+  el.textContent = text || '';
+  clearTimeout(showCopyHint.timer);
+  showCopyHint.timer = setTimeout(() => {
+    if (el.textContent === text) el.textContent = '';
+  }, 2000);
+}
+function toggleCompactMode(){
+  compactMode = !compactMode;
+  localStorage.setItem('admin_compact_mode', compactMode ? '1' : '0');
+  const btn = document.getElementById('compactModeBtn');
+  if (btn) btn.textContent = compactMode ? '标准模式' : '紧凑模式';
+  saveAdminPreferences();
+  loadConversations();
+}
+function getStatusBadgeClass(status){
+  if (status === 'pending') return 'pending';
+  if (status === 'resolved') return 'resolved';
+  if (status === 'open') return 'open';
+  if (status === 'closed') return 'closed';
+  return '';
+}
+function getPriorityClass(priority){
+  if (priority === 'urgent') return 'priority-urgent';
+  if (priority === 'high') return 'priority-high';
+  if (priority === 'low') return 'priority-low';
+  return '';
+}
+function getLastSpeakerLabel(item){
+  const sender = item?.last_message_meta?.sender_type;
+  if (sender === 'visitor') return '访客最后发言';
+  if (sender === 'agent') return '客服最后回复';
+  return '暂无消息';
+}
+function getHandleStateLabel(item){
+  if (item?.snoozed_until && new Date(item.snoozed_until).getTime() > Date.now()) return '已稍后处理';
+  const visitorCount = Number(item?.visitor_message_count || 0);
+  const agentCount = Number(item?.agent_message_count || 0);
+  if (visitorCount > 0 && agentCount === 0) return '首次进入未处理';
+  if (agentCount > 0) return '已处理过';
+  return '待开始处理';
+}
+function getReplyStage(item){
+  const visitorCount = Number(item?.visitor_message_count || 0);
+  const agentCount = Number(item?.agent_message_count || 0);
+  const waiting = isWaitingConversation(item);
+  if (visitorCount > 0 && agentCount === 0) return { text: '待首响', className: 'stage-new' };
+  if (waiting) return { text: '跟进中', className: 'stage-follow' };
+  if (agentCount > 0) return { text: '已回复', className: 'stage-replied' };
+  return { text: '待处理', className: 'stage-follow' };
+}
+function updateLiveAlert(text, shouldRing){
+  const el = document.getElementById('liveAlertText');
+  if (!el) return;
+  el.textContent = '实时提醒：' + (text || '等待数据...');
+  el.classList.toggle('ringing', Boolean(shouldRing));
+}
+function truncateText(text, max = 24){
+  const value = String(text || '').trim();
+  return value.length > max ? value.slice(0, max) + '...' : value;
+}
+async function openLatestVisitorConversation(){
+  if (!latestVisitorEvent?.conversationId) {
+    showCopyHint('暂时没有最新访客消息');
+    return;
+  }
+  latestHandledVisitorTs = latestVisitorEvent.timestamp || latestHandledVisitorTs;
+  updateLiveAlert(`已定位到最新访客消息：${truncateText(latestVisitorEvent.preview)}`, false);
+  await openConv(latestVisitorEvent.conversationId);
+}
+function updateBulkSelectionText(){
+  const el = document.getElementById('bulkSelectionText');
+  if (el) el.textContent = `已选择 ${selectedConversationIds.size} 个会话`;
+}
+function toggleConversationSelection(id){
+  if (!id) return;
+  if (selectedConversationIds.has(id)) selectedConversationIds.delete(id);
+  else selectedConversationIds.add(id);
+  updateBulkSelectionText();
+  loadConversations();
+}
+function selectVisibleConversations(){
+  lastConversationItems.forEach(item => { if (item?._id) selectedConversationIds.add(item._id); });
+  updateBulkSelectionText();
+  loadConversations();
+}
+function clearSelectedConversations(){
+  selectedConversationIds.clear();
+  updateBulkSelectionText();
+  loadConversations();
+}
+async function bulkAction(payload){
+  if (!selectedConversationIds.size) {
+    showCopyHint('请先勾选会话');
+    return;
+  }
+  const data = await api('/api/admin/conversations/bulk', {
+    method: 'POST',
+    body: JSON.stringify({ ids: Array.from(selectedConversationIds), ...payload })
+  });
+  if (!data?.ok) return;
+  showCopyHint(`批量操作完成：${data.modified || 0} 个会话`);
+  await reloadAll();
+  if (currentId) await loadConversationDetail();
+}
+async function bulkUpdateStatus(){
+  await bulkAction({ action: 'status', status: document.getElementById('bulkStatusSelect').value });
+}
+async function bulkUpdatePriority(){
+  await bulkAction({ action: 'priority', priority: document.getElementById('bulkPrioritySelect').value });
+}
+async function bulkAssignAgent(){
+  await bulkAction({ action: 'assign', agent_id: document.getElementById('bulkAgentInput').value.trim() });
+}
+async function bulkMergeTags(){
+  await bulkAction({ action: 'merge_tags', tags: document.getElementById('bulkTagsInput').value.trim() });
+}
+async function bulkPinSelected(pinned){
+  await bulkAction({ action: pinned ? 'pin' : 'unpin' });
+}
+function copyText(text, successText){
+  if (!text) return;
+  navigator.clipboard.writeText(text).then(() => showCopyHint(successText || '已复制')).catch(() => showCopyHint('复制失败，请手动复制'));
+}
+function jumpToTop(){ const el = document.getElementById('messages'); if(el) el.scrollTop = 0; }
+function jumpToLatest(){ const el = document.getElementById('messages'); if(el) el.scrollTop = el.scrollHeight; }
+function copyMessages(){ const el = document.getElementById('messages'); if(!el) return; copyText(el.innerText || '', '会话内容已复制'); }
+async function fetchSummary(){ if(!currentId) return null; return api('/api/admin/conversations/' + currentId + '/summary'); }
+
+async function copySummary(){
+  const data = await fetchSummary();
+  const fallback = [
+    '访客ID：' + (document.getElementById('visitorId')?.textContent || '-'),
+    '访客昵称：' + (document.getElementById('visitorName')?.textContent || '-'),
+    '状态：' + (document.getElementById('convStatus')?.textContent || '-'),
+    '优先级：' + (document.getElementById('priorityText')?.textContent || '-'),
+    '当前客服：' + (document.getElementById('agentId')?.textContent || '-'),
+    '最后更新时间：' + (document.getElementById('updatedAt')?.textContent || '-')
+  ].join('\n');
+  const apiText = data?.summary ? [
+    '访客ID：' + (data.summary.visitor_id || '-'),
+    '访客昵称：' + (data.summary.visitor_name || '-'),
+    '状态：' + (data.summary.status || '-'),
+    '优先级：' + (data.summary.priority || '-'),
+    '当前客服：' + (data.summary.agent_id || '-'),
+    '建单时间：' + fmtTime(data.summary.created_at),
+    '首条访客消息：' + fmtTime(data.summary.first_visitor_message_at),
+    '首次客服回复：' + fmtTime(data.summary.first_agent_reply_at),
+    '首响耗时：' + fmtDuration(data.summary.first_response_ms),
+    '最近访客消息：' + fmtTime(data.summary.last_visitor_message_at),
+    '最近客服回复：' + fmtTime(data.summary.last_agent_reply_at),
+    '最近消息：',
+    ...((data.summary.last_messages || []).map(m => `[${m.sender_type}] ${m.content}`))
+  ].join('\n') : fallback;
+  copyText(apiText, '会话摘要已复制');
+}
+
+function exportConversations(){
+  const role = localStorage.getItem('admin_role') || adminRole;
+  if (!['admin','manager'].includes(role)) { showCopyHint('当前账号无导出权限'); return; }
+  fetch('/api/admin/export/conversations', { headers: { Authorization: 'Bearer ' + token } }).then(async r => {
+    if (!r.ok) throw new Error('forbidden');
+    const blob = await r.blob();
+    const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'customer-service-conversations.csv'; a.click(); URL.revokeObjectURL(url);
+  }).catch(() => showCopyHint('导出失败或无权限'));
+}
+
+function resetConversationPaging(){
+  conversationPageOffset = 0;
+  conversationHasMore = false;
+  isLoadingMoreConversations = false;
+}
+function collectAdminPreferences(){
+  return {
+    currentFilter,
+    unreadOnly,
+    waitingOnly,
+    slaOnly,
+    watchedOnly,
+    compactMode,
+    searchInput: document.getElementById('searchInput')?.value || '',
+    searchMode: document.getElementById('searchMode')?.value || 'all',
+    priorityFilter: document.getElementById('priorityFilter')?.value || 'all',
+    agentFilter: document.getElementById('agentFilter')?.value || '',
+    tagFilter: document.getElementById('tagFilter')?.value || '',
+    sortFilter: document.getElementById('sortFilter')?.value || 'smart'
+  };
+}
+
+async function saveAdminPreferences(){
+  if (!adminPreferencesLoaded) return;
+  await api('/api/admin/preferences', { method:'POST', body: JSON.stringify(collectAdminPreferences()) });
+}
+
+async function loadAdminPreferences(){
+  const data = await api('/api/admin/preferences');
+  if(!data) return;
+  const pref = data.preferences || {};
+  if (typeof pref.currentFilter === 'string' && pref.currentFilter) currentFilter = pref.currentFilter;
+  unreadOnly = Boolean(pref.unreadOnly);
+  waitingOnly = Boolean(pref.waitingOnly);
+  slaOnly = Boolean(pref.slaOnly);
+  watchedOnly = Boolean(pref.watchedOnly);
+  compactMode = Boolean(pref.compactMode);
+  if (document.getElementById('searchInput')) document.getElementById('searchInput').value = pref.searchInput || '';
+  if (document.getElementById('searchMode')) document.getElementById('searchMode').value = pref.searchMode || 'all';
+  if (document.getElementById('priorityFilter')) document.getElementById('priorityFilter').value = pref.priorityFilter || 'all';
+  if (document.getElementById('agentFilter')) document.getElementById('agentFilter').value = pref.agentFilter || '';
+  if (document.getElementById('tagFilter')) document.getElementById('tagFilter').value = pref.tagFilter || '';
+  if (document.getElementById('sortFilter')) document.getElementById('sortFilter').value = pref.sortFilter || 'smart';
+  adminPreferencesLoaded = true;
+}
+
+function clearSearch(){ document.getElementById('searchInput').value = ""; resetConversationPaging(); saveAdminPreferences(); reloadAll(); }
+function applyTagFilter(tag){
+  const input = document.getElementById('tagFilter');
+  if (input) input.value = tag || '';
+  resetConversationPaging();
+  saveAdminPreferences();
+  reloadAll();
+}
+
+function copyVisitorId(){ copyText(document.getElementById('visitorId')?.textContent || '', '访客ID已复制'); }
+function copyConversationId(){ copyText(document.getElementById('conversationIdText')?.textContent || '', '会话ID已复制'); }
+function copyAgentId(){ copyText(document.getElementById('agentId')?.textContent || '', '当前客服已复制'); }
+function logout(){
+  localStorage.removeItem('admin_token');
+  localStorage.removeItem('admin_username');
+  localStorage.removeItem('admin_role');
+  location.href='/';
+}
+function draftKey(){ return currentId ? 'draft_' + currentId : ''; }
+function saveDraft(){ const key = draftKey(); if(!key) return; localStorage.setItem(key, document.getElementById('content').value || ''); }
+function loadDraft(){ const key = draftKey(); if(!key) return; document.getElementById('content').value = localStorage.getItem(key) || ''; }
+function clearDraft(){ const key = draftKey(); if(!key) return; localStorage.removeItem(key); }
+function useQuickReply(text){
+  document.getElementById('content').value = text;
+  saveDraft();
+}
+function toggleFavoriteOnly(){
+  favoriteOnly = !favoriteOnly;
+  const btn = document.getElementById('favoriteFilterBtn');
+  if (btn) btn.textContent = favoriteOnly ? '显示全部回复' : '仅看常用';
+  renderQuickReplies();
+}
+async function toggleQuickReplyFavorite(raw){
+  if (favoriteQuickReplies.includes(raw)) favoriteQuickReplies = favoriteQuickReplies.filter(x => x !== raw);
+  else favoriteQuickReplies = [raw, ...favoriteQuickReplies].slice(0, 20);
+  await api('/api/admin/quick-replies/favorites', { method: 'POST', body: JSON.stringify({ items: favoriteQuickReplies }) });
+  renderQuickReplies();
+  showCopyHint('快捷回复常用项已更新（右键按钮可收藏/取消）');
+}
+function setFilter(filter){
+  unreadOnly = false;
+  waitingOnly = false;
+  slaOnly = false;
+  watchedOnly = false;
+  currentFilter = filter;
+  resetConversationPaging();
+  ['all','open','pending','resolved','closed'].forEach(x => {
+    const el = document.getElementById('tab-' + x);
+    if (el) el.classList.toggle('active', x===filter);
+  });
+  const unreadTab = document.getElementById('tab-unread');
+  if (unreadTab) unreadTab.classList.remove('active');
+  const waitingTab = document.getElementById('tab-waiting');
+  if (waitingTab) waitingTab.classList.remove('active');
+  const slaTab = document.getElementById('tab-sla');
+  if (slaTab) slaTab.classList.remove('active');
+  const watchedTab = document.getElementById('tab-watched');
+  if (watchedTab) watchedTab.classList.remove('active');
+  saveAdminPreferences();
+  loadConversations();
+}
+function toggleUnreadOnly(){
+  unreadOnly = !unreadOnly;
+  const unreadTab = document.getElementById('tab-unread');
+  if (unreadTab) unreadTab.classList.toggle('active', unreadOnly);
+  if (unreadOnly) {
+    resetConversationPaging();
+    waitingOnly = false;
+    const waitingTab = document.getElementById('tab-waiting');
+    if (waitingTab) waitingTab.classList.remove('active');
+    ['all','open','pending','resolved','closed'].forEach(x => {
+      const el = document.getElementById('tab-' + x);
+      if (el) el.classList.remove('active');
+    });
+  } else {
+    const active = document.getElementById('tab-' + currentFilter);
+    if (active) active.classList.add('active');
+  }
+  saveAdminPreferences();
+  loadConversations();
+}
+function toggleWaitingOnly(){
+  waitingOnly = !waitingOnly;
+  const waitingTab = document.getElementById('tab-waiting');
+  if (waitingTab) waitingTab.classList.toggle('active', waitingOnly);
+  if (waitingOnly) {
+    resetConversationPaging();
+    unreadOnly = false;
+    slaOnly = false;
+    const unreadTab = document.getElementById('tab-unread');
+    if (unreadTab) unreadTab.classList.remove('active');
+    const slaTab = document.getElementById('tab-sla');
+    if (slaTab) slaTab.classList.remove('active');
+    ['all','open','pending','resolved','closed'].forEach(x => {
+      const el = document.getElementById('tab-' + x);
+      if (el) el.classList.remove('active');
+    });
+  } else {
+    const active = document.getElementById('tab-' + currentFilter);
+    if (active) active.classList.add('active');
+  }
+  saveAdminPreferences();
+  loadConversations();
+}
+
+function toggleSlaOnly(){
+  slaOnly = !slaOnly;
+  const slaTab = document.getElementById('tab-sla');
+  if (slaTab) slaTab.classList.toggle('active', slaOnly);
+  if (slaOnly) {
+    unreadOnly = false;
+    waitingOnly = false;
+    watchedOnly = false;
+    const unreadTab = document.getElementById('tab-unread');
+    if (unreadTab) unreadTab.classList.remove('active');
+    const waitingTab = document.getElementById('tab-waiting');
+    if (waitingTab) waitingTab.classList.remove('active');
+    const watchedTab = document.getElementById('tab-watched');
+    if (watchedTab) watchedTab.classList.remove('active');
+    ['all','open','pending','resolved','closed'].forEach(x => {
+      const el = document.getElementById('tab-' + x);
+      if (el) el.classList.remove('active');
+    });
+  } else {
+    const active = document.getElementById('tab-' + currentFilter);
+    if (active) active.classList.add('active');
+  }
+  resetConversationPaging();
+  saveAdminPreferences();
+  loadConversations();
+}
+
+function toggleWatchedOnly(){
+  watchedOnly = !watchedOnly;
+  const watchedTab = document.getElementById('tab-watched');
+  if (watchedTab) watchedTab.classList.toggle('active', watchedOnly);
+  if (watchedOnly) {
+    unreadOnly = false;
+    waitingOnly = false;
+    slaOnly = false;
+    const unreadTab = document.getElementById('tab-unread');
+    if (unreadTab) unreadTab.classList.remove('active');
+    const waitingTab = document.getElementById('tab-waiting');
+    if (waitingTab) waitingTab.classList.remove('active');
+    const slaTab = document.getElementById('tab-sla');
+    if (slaTab) slaTab.classList.remove('active');
+    ['all','open','pending','resolved','closed'].forEach(x => {
+      const el = document.getElementById('tab-' + x);
+      if (el) el.classList.remove('active');
+    });
+  } else {
+    const active = document.getElementById('tab-' + currentFilter);
+    if (active) active.classList.add('active');
+  }
+  resetConversationPaging();
+  saveAdminPreferences();
+  loadConversations();
+}
+async function loadMoreConversations(){
+  if (!conversationHasMore || isLoadingMoreConversations) return;
+  isLoadingMoreConversations = true;
+  conversationPageOffset += conversationPageLimit;
+  await loadConversations({ append: true });
+  isLoadingMoreConversations = false;
+}
+function changeConversationPage(direction){
+  const nextOffset = Math.max(0, conversationPageOffset + direction * conversationPageLimit);
+  if (direction < 0 && conversationPageOffset === 0) return;
+  if (direction > 0 && nextOffset >= conversationTotal) return;
+  conversationPageOffset = nextOffset;
+  loadConversations();
+}
+function changeConversationPageLimit(){
+  const nextLimit = Number(document.getElementById('pageLimitSelect')?.value || conversationPageLimit) || conversationPageLimit;
+  conversationPageLimit = Math.min(200, Math.max(20, nextLimit));
+  conversationPageOffset = 0;
+  loadConversations();
+}
+async function loadHealth(){
+  const res = await fetch('/api/health');
+  const data = await res.json();
+  document.getElementById('healthText').textContent = data.ok ? '服务正常 / 数据库已连接' : '服务异常';
+}
+async function loadSessionInfo(){
+  const data = await api('/api/admin/me'); if(!data) return;
+  localStorage.setItem('admin_role', data.role || 'admin');
+  document.getElementById('adminUser').textContent = data.display_name || data.username || adminUsername;
+  document.getElementById('adminRoleText').textContent = `角色：${data.role || '-'}`;
+  document.getElementById('sessionExpireText').textContent = `会话有效期至：${fmtTime(data.expires_at)}`;
+  applyRoleBasedUi(data.role || adminRole);
+}
+
+function applyRoleBasedUi(role){
+  const isAdmin = role === 'admin';
+  const isManager = role === 'manager';
+  const canManageSettings = isAdmin || isManager;
+  const adminUserBox = document.getElementById('adminUsersBox')?.closest('.card');
+  if (adminUserBox) adminUserBox.style.display = isAdmin ? '' : 'none';
+  const settingsBox = document.getElementById('runtimeSettingsHint')?.closest('.card');
+  if (settingsBox) settingsBox.style.display = canManageSettings ? '' : 'none';
+}
+
+async function loadAdminUsers(){
+  const role = localStorage.getItem('admin_role') || adminRole;
+  if (role !== 'admin') {
+    const box = document.getElementById('adminUsersBox');
+    if (box) box.textContent = '当前账号无权限查看账号管理';
+    return;
+  }
+  const data = await api('/api/admin/users');
+  const box = document.getElementById('adminUsersBox');
+  if(!box) return;
+  if(!data?.ok){ box.textContent = '当前账号无权限查看或暂无数据'; return; }
+  box.innerHTML = (data.items || []).length
+    ? data.items.map(item => `<div style="padding:6px 0;border-bottom:1px solid #eee;display:flex;justify-content:space-between;gap:8px;align-items:center;"><div>${escapeHtml(item.display_name || item.username)}（${escapeHtml(item.username)}） · ${escapeHtml(item.role || 'agent')} · ${item.enabled === false ? '禁用' : '启用'}</div><button class="ghost" onclick="toggleAdminUser('${escapeHtml(item.username)}', ${item.enabled === false ? 'true' : 'false'})">${item.enabled === false ? '启用' : '禁用'}</button></div>`).join('')
+    : '暂无后台账号';
+}
+async function toggleAdminUser(username, disable){
+  const role = localStorage.getItem('admin_role') || adminRole;
+  if (role !== 'admin') { showCopyHint('当前账号无权限管理后台账号'); return; }
+  const data = await api('/api/admin/users/' + encodeURIComponent(username) + '/toggle', { method:'POST', body: JSON.stringify({ enabled: !disable }) });
+  if(!data?.ok){ showCopyHint('账号状态切换失败'); return; }
+  showCopyHint(`账号 ${username} 已${data.enabled ? '启用' : '禁用'}`);
+  await loadAdminUsers();
+}
+
+async function saveAdminUser(){
+  const role = localStorage.getItem('admin_role') || adminRole;
+  if (role !== 'admin') { showCopyHint('当前账号无权限管理后台账号'); return; }
+  const payload = {
+    username: document.getElementById('newAdminUsername').value.trim(),
+    display_name: document.getElementById('newAdminDisplayName').value.trim(),
+    password: document.getElementById('newAdminPassword').value.trim(),
+    role: document.getElementById('newAdminRole').value,
+    enabled: true
+  };
+  const data = await api('/api/admin/users', { method:'POST', body: JSON.stringify(payload) });
+  if(!data?.ok) { showCopyHint('账号保存失败或无权限'); return; }
+  showCopyHint('后台账号已保存');
+  document.getElementById('newAdminPassword').value = '';
+  await loadAdminUsers();
+}
+async function changePassword(){
+  const currentPassword = document.getElementById('currentPasswordInput')?.value || '';
+  const newPassword = document.getElementById('newPasswordInput')?.value || '';
+  const hint = document.getElementById('passwordChangeHint');
+  const data = await api('/api/admin/change-password', { method:'POST', body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }) });
+  if(!data?.ok){ if(hint) hint.textContent = '修改失败，请检查当前密码'; return; }
+  if(hint) hint.textContent = '密码已更新';
+  document.getElementById('currentPasswordInput').value = '';
+  document.getElementById('newPasswordInput').value = '';
+}
+function clearQuickReplyEditor(){ document.getElementById('quickReplyEditor').value = ""; }
+
+async function saveQuickReplies(){
+  const items = document.getElementById('quickReplyEditor').value.split(/\n+/).map(x => x.trim()).filter(Boolean);
+  await api('/api/admin/quick-replies/save',{method:'POST',body:JSON.stringify({items})});
+  await loadQuickReplies();
+}
+
+async function loadPopularTags(){
+  const data = await api('/api/admin/tags/popular'); if(!data) return;
+  document.getElementById('popularTagsBox').innerHTML = (data.items || []).map(x => `<div style="padding:4px 0;border-bottom:1px solid #eee;"><span class="badge tag clickableTag" onclick="applyTagFilter('${escapeHtml(String(x._id || '').replace(/'/g, '&#39;'))}')">${escapeHtml(x._id || '-')}</span> · ${x.count}</div>`).join('') || '暂无标签';
+}
+
+async function loadRecentFiles(){
+  const data = await api('/api/admin/files/recent'); if(!data) return;
+  document.getElementById('recentFilesBox').innerHTML = (data.items || []).slice(0, 8).map(x => `<div style="padding:4px 0;border-bottom:1px solid #eee;"><a href="${x.file?.url || '#'}" target="_blank">${escapeHtml(x.file?.originalname || x.content || '文件')}</a></div>`).join('') || '暂无文件';
+}
+
+async function loadAuditLog(){
+  const data = await api('/api/admin/audit-log'); if(!data) return;
+  document.getElementById('auditBox').innerHTML = (data.items || []).slice(0, 8).map(x => `<div style="padding:4px 0;border-bottom:1px solid #eee;">${fmtTime(x.created_at)} · ${escapeHtml(x.action || '-')} ${x.queue_id ? '· 队列 ' + escapeHtml(x.queue_id) : ''} ${x.group_id ? '· 客服组 ' + escapeHtml(x.group_id) : ''} ${x.agent_id ? '· 客服 ' + escapeHtml(x.agent_id) : ''} ${x.mode ? '· 模式 ' + escapeHtml(x.mode) : ''}</div>`).join('') || '暂无记录';
+}
+
+async function loadAgentRoster(){
+  const data = await api('/api/admin/agents'); if(!data) return;
+  const me = (adminUsername || 'admin').trim();
+  const items = data.items || [];
+  const mine = items.find(item => String(item.agent_id || '').trim() === me);
+  document.getElementById('agentProfileDisplayName').value = mine?.display_name || me;
+  document.getElementById('agentProfileTitle').value = mine?.title || '';
+  document.getElementById('agentProfileNote').value = mine?.note || '';
+  const agentProfileQueues = document.getElementById('agentProfileQueues');
+  if (agentProfileQueues) agentProfileQueues.value = Array.isArray(mine?.queue_ids) ? mine.queue_ids.join(',') : '';
+  const agentProfileGroups = document.getElementById('agentProfileGroups');
+  if (agentProfileGroups) agentProfileGroups.value = Array.isArray(mine?.group_ids) ? mine.group_ids.join(',') : '';
+  document.getElementById('agentProfileHint').textContent = mine
+    ? `当前 ${mine.online ? '在线' : '离线'} · 打开会话 ${mine.open_conversation_count || 0} · 未读 ${mine.unread_total || 0} · 队列 ${(Array.isArray(mine.queue_ids) && mine.queue_ids.length) ? mine.queue_ids.join(',') : '全部'} · 客服组 ${(Array.isArray(mine.group_names) && mine.group_names.length) ? mine.group_names.join(',') : '未归组'}`
+    : '当前还没有你的客服资料记录';
+  const box = document.getElementById('agentRosterBox');
+  if (box) {
+    box.innerHTML = items.length
+      ? items.map(item => `<div style="padding:6px 0;border-bottom:1px solid #eee;">${item.online ? '🟢' : '⚪'} ${escapeHtml(item.display_name || item.agent_id || '未命名客服')} · ${escapeHtml(item.title || '未设岗位')} · 打开 ${item.open_conversation_count || 0} · 未读 ${item.unread_total || 0} · 队列 ${escapeHtml((Array.isArray(item.queue_ids) && item.queue_ids.length) ? item.queue_ids.join(',') : '全部')} · 客服组 ${escapeHtml((Array.isArray(item.group_names) && item.group_names.length) ? item.group_names.join(',') : '未归组')}</div>`).join('')
+      : '暂无客服资料';
+  }
+}
+
+async function loadAgentGroups(){
+  const data = await api('/api/admin/agent-groups'); if(!data) return;
+  const items = data.items || [];
+  const box = document.getElementById('agentGroupsBox');
+  if (box) box.innerHTML = items.length
+    ? items.map(item => `<div style="padding:6px 0;border-bottom:1px solid #eee;">${escapeHtml(item.name || item.group_id || '-')} · ${item.member_count || 0} 人 · 队列 ${escapeHtml((item.queue_ids || []).join(',') || '未挂队列')}${item.description ? ' · ' + escapeHtml(item.description) : ''}</div>`).join('')
+    : '暂无客服组';
+  const editor = document.getElementById('agentGroupEditor');
+  if (editor) editor.value = items.map(item => `${item.group_id}|${item.name}|${item.description || ''}|${item.priority || 0}|${item.enabled === false ? 'false' : 'true'}|${(item.queue_ids || []).join(',')}`).join('\n');
+  const hint = document.getElementById('agentGroupEditorHint');
+  if (hint) hint.textContent = items.length ? `已加载 ${items.length} 个客服组` : '暂无客服组配置';
+  const groupFilter = document.getElementById('groupFilter');
+  if (groupFilter) {
+    const current = currentGroupFilter || groupFilter.value || 'all';
+    groupFilter.innerHTML = '<option value="all">全部客服组</option>' + items.map(item => `<option value="${escapeHtml(item.group_id)}">${escapeHtml(item.name || item.group_id)}</option>`).join('');
+    groupFilter.value = items.some(item => item.group_id === current) ? current : 'all';
+    currentGroupFilter = groupFilter.value;
+  }
+  const transferGroupSelect = document.getElementById('transferGroupSelect');
+  if (transferGroupSelect) {
+    const current = transferGroupSelect.value || '';
+    transferGroupSelect.innerHTML = '<option value="">不指定客服组</option>' + items.map(item => `<option value="${escapeHtml(item.group_id)}">${escapeHtml(item.name || item.group_id)}</option>`).join('');
+    transferGroupSelect.value = items.some(item => item.group_id === current) ? current : '';
+  }
+}
+
+async function saveAgentGroups(){
+  const lines = (document.getElementById('agentGroupEditor')?.value || '').split(/\n+/).map(x => x.trim()).filter(Boolean);
+  const items = lines.map((line, index) => {
+    const [group_id, name, description, priority, enabled, queue_ids] = line.split('|');
+    return { group_id, name, description, priority: Number(priority || index + 1) || index + 1, enabled: String(enabled || 'true').trim().toLowerCase() !== 'false', queue_ids: String(queue_ids || '').split(',').map(x => x.trim()).filter(Boolean) };
+  });
+  const data = await api('/api/admin/agent-groups/save', { method:'POST', body: JSON.stringify({ items }) });
+  if(!data?.ok){ showCopyHint('客服组配置保存失败'); return; }
+  showCopyHint('客服组配置已保存');
+  await loadAgentGroups();
+  await loadAgentRoster();
+  await loadWaitingPoolByGroup();
+}
+
+async function loadWaitingPoolByGroup(){
+  const data = await api('/api/admin/waiting-pool/by-group'); if(!data) return;
+  const box = document.getElementById('waitingPoolByGroupBox');
+  if (!box) return;
+  const selected = currentGroupFilter || document.getElementById('groupFilter')?.value || 'all';
+  const items = (data.items || []).filter(item => selected === 'all' ? true : item.group_id === selected);
+  box.innerHTML = items.length
+    ? items.map(item => `<div style="padding:6px 0;border-bottom:1px solid #eee;">${escapeHtml(item.name || item.group_id)} · 在线 ${item.online_member_count || 0}/${item.member_count || 0} · 待接待 ${item.waiting_count || 0}<br><span style="color:#6b7280">队列：${escapeHtml((item.queue_ids || []).join(',') || '未挂队列')}</span><div class="small" style="margin-top:6px;color:#6b7280;">挂起待组承接：${item.held_count || 0} · 可直接分配：${item.ready_count || 0}</div>${Array.isArray(item.held_items) && item.held_items.length ? `<div style="margin-top:6px;"><div class="small" style="font-weight:700;color:#92400e;">挂起待组承接</div><div style="margin-top:6px;display:flex;flex-direction:column;gap:6px;">${item.held_items.slice(0,3).map(waiting => `<div class="small" style="color:#6b7280;padding-left:8px;border-left:2px solid #f59e0b;">${escapeHtml(waiting.visitor_id || '-')}（挂起到客服组 ${escapeHtml(waiting.pending_group_id || item.group_id)}） · 队列 ${escapeHtml(waiting.queue_id || 'default')} · 未读 ${waiting.unread_count || 0}${waiting.agent_id ? ` · 已归属客服 ${escapeHtml(waiting.agent_id)}` : ''}${(waiting.claim_mode || waiting.assign_mode) ? ` · 协作 ${escapeHtml(waiting.claim_mode ? '已认领' : '已分配')}` : ''}<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;"><button class="ghost" onclick="openWaitingPoolConversation('${escapeHtml(String(waiting._id || '').replace(/'/g, '&#39;'))}')">打开</button>${waiting.agent_id ? '' : `<button class="ghost" onclick="assignSelfSpecificConversation('${escapeHtml(String(waiting._id || '').replace(/'/g, '&#39;'))}')">自己接手</button><button class="ghost" onclick="claimSpecificConversation('${escapeHtml(String(waiting._id || '').replace(/'/g, '&#39;'))}')">认领</button><button class="ghost" onclick="queueAutoAssignSpecificConversation('${escapeHtml(String(waiting._id || '').replace(/'/g, '&#39;'))}','${escapeHtml(String(waiting.queue_id || '').replace(/'/g, '&#39;'))}')">队列自动分配</button>`}</div></div>`).join('')}</div></div>` : ''}${Array.isArray(item.ready_items) && item.ready_items.length ? `<div style="margin-top:8px;"><div class="small" style="font-weight:700;color:#166534;">可直接分配</div><div style="margin-top:6px;display:flex;flex-direction:column;gap:6px;">${item.ready_items.slice(0,3).map(waiting => `<div class="small" style="color:#6b7280;padding-left:8px;border-left:2px solid #10b981;">${escapeHtml(waiting.visitor_id || '-')} · 队列 ${escapeHtml(waiting.queue_id || 'default')} · 未读 ${waiting.unread_count || 0}${waiting.agent_id ? ` · 已归属客服 ${escapeHtml(waiting.agent_id)}` : ''}${(waiting.claim_mode || waiting.assign_mode) ? ` · 协作 ${escapeHtml(waiting.claim_mode ? '已认领' : '已分配')}` : ''}<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;"><button class="ghost" onclick="openWaitingPoolConversation('${escapeHtml(String(waiting._id || '').replace(/'/g, '&#39;'))}')">打开</button>${waiting.agent_id ? '' : `<button class="ghost" onclick="assignSelfSpecificConversation('${escapeHtml(String(waiting._id || '').replace(/'/g, '&#39;'))}')">自己接手</button><button class="ghost" onclick="claimSpecificConversation('${escapeHtml(String(waiting._id || '').replace(/'/g, '&#39;'))}')">认领</button><button class="ghost" onclick="queueAutoAssignSpecificConversation('${escapeHtml(String(waiting._id || '').replace(/'/g, '&#39;'))}','${escapeHtml(String(waiting.queue_id || '').replace(/'/g, '&#39;'))}')">队列自动分配</button>`}</div></div>`).join('')}</div></div>` : ''}<div style="margin-top:6px;"><button class="ghost" ${item.ready_count ? '' : 'style=\"opacity:.5;\"'} onclick="groupBatchAutoAssign('${escapeHtml(String(item.group_id || '').replace(/'/g, '&#39;'))}')">本组一键分配${item.ready_count ? `（可分配 ${item.ready_count}）` : '（当前无可分配项）'}</button>${Array.isArray(item.waiting_items) && item.waiting_items.length ? `<button class="ghost" onclick="openWaitingPoolConversation('${escapeHtml(String(item.waiting_items[0]._id || '').replace(/'/g, '&#39;'))}')">打开首个</button>` : ''}</div></div>`).join('')
+    : '暂无客服组待接待数据';
+}
+
+async function loadQueues(){
+  const data = await api('/api/admin/queues'); if(!data) return;
+  const items = data.items || [];
+  const select = document.getElementById('queueSelect');
+  if (select) select.innerHTML = items.map(item => `<option value="${escapeHtml(item.queue_id)}">${escapeHtml(item.name)}（打开 ${item.open_count || 0}）</option>`).join('');
+  const queueFilter = document.getElementById('queueFilter');
+  if (queueFilter) {
+    const current = queueFilter.value || 'all';
+    queueFilter.innerHTML = '<option value="all">全部队列</option>' + items.map(item => `<option value="${escapeHtml(item.queue_id)}">${escapeHtml(item.name)}</option>`).join('');
+    queueFilter.value = items.some(item => item.queue_id === current) ? current : 'all';
+  }
+  await loadWaitingPoolByGroup();
+  const roster = document.getElementById('queueRosterBox');
+  if (roster) roster.innerHTML = items.length
+    ? items.map(item => `<div style="padding:6px 0;border-bottom:1px solid #eee;">${escapeHtml(item.name)} · ID ${escapeHtml(item.queue_id)} · 打开 ${item.open_count || 0} · 未读 ${item.unread_total || 0}</div>`).join('')
+    : '暂无队列';
+  const editor = document.getElementById('queueEditor');
+  if (editor) editor.value = items.map(item => `${item.queue_id}|${item.name}|${item.description || ''}|${item.priority || 0}|${item.enabled === false ? 'false' : 'true'}`).join('\n');
+  const hint = document.getElementById('queueEditorHint');
+  if (hint) hint.textContent = items.length ? `已加载 ${items.length} 个队列` : '暂无队列配置';
+}
+
+async function saveQueueDefinitions(){
+  const lines = (document.getElementById('queueEditor')?.value || '').split(/\n+/).map(x => x.trim()).filter(Boolean);
+  const items = lines.map((line, index) => {
+    const [queue_id, name, description, priority, enabled] = line.split('|');
+    return { queue_id, name, description, priority: Number(priority || index + 1) || index + 1, enabled: String(enabled || 'true').trim().toLowerCase() !== 'false' };
+  });
+  const data = await api('/api/admin/queues/save', { method:'POST', body: JSON.stringify({ items }) });
+  if(!data?.ok){ showCopyHint('队列配置保存失败'); return; }
+  showCopyHint('队列配置已保存');
+  await loadQueues();
+}
+
+async function saveAgentProfile(online){
+  const payload = {
+    agent_id: adminUsername,
+    display_name: document.getElementById('agentProfileDisplayName').value.trim(),
+    title: document.getElementById('agentProfileTitle').value.trim(),
+    note: document.getElementById('agentProfileNote').value.trim(),
+    queue_ids: (document.getElementById('agentProfileQueues')?.value || '').split(',').map(x => x.trim()).filter(Boolean),
+    group_ids: (document.getElementById('agentProfileGroups')?.value || '').split(',').map(x => x.trim()).filter(Boolean),
+    online
+  };
+  await api('/api/admin/agents/profile', { method:'POST', body: JSON.stringify(payload) });
+  await api('/api/admin/agents/heartbeat', { method:'POST', body: JSON.stringify({ agent_id: adminUsername, online }) });
+  await loadAgentRoster();
+  await loadSummary();
+}
+
+async function loadTodayMetrics(){
+  const data = await api('/api/admin/metrics/today'); if(!data) return;
+  document.getElementById('statTodayConversations').textContent = data.newConversations || 0;
+  document.getElementById('statTodayVisitorMessages').textContent = data.visitorMessages || 0;
+  document.getElementById('statTodayAgentMessages').textContent = data.agentMessages || 0;
+  document.getElementById('statQueueCount').textContent = (data.queueWorkload || []).length || 0;
+  const box = document.getElementById('agentWorkloadBox');
+  if (box) {
+    box.innerHTML = (data.agentWorkload || []).length
+      ? data.agentWorkload.map(item => `<div style="padding:6px 0;border-bottom:1px solid #eee;">${escapeHtml(item._id || '未分配')} · 会话 ${item.conversationCount || 0} · 未读 ${item.unreadTotal || 0}</div>`).join('')
+      : '暂无客服工作量数据';
+  }
+}
+
+async function loadQueueMetrics(){
+  const data = await api('/api/admin/metrics/queues'); if(!data) return;
+  const roster = document.getElementById('queueRosterBox');
+  if (roster) {
+    roster.innerHTML = (data.items || []).length
+      ? data.items.map(item => `<div style="padding:6px 0;border-bottom:1px solid #eee;">${escapeHtml(item._id || 'default')} · 打开 ${item.open_count || 0} · 已解决 ${item.resolved_count || 0} · 今日新增 ${item.today_count || 0} · 未读 ${item.unread_total || 0}</div>`).join('')
+      : '暂无队列数据';
+  }
+}
+
+async function loadCsatMetrics(){
+  const data = await api('/api/admin/metrics/csat'); if(!data) return;
+  const summary = data.summary || {};
+  const summaryBox = document.getElementById('csatSummaryBox');
+  if (summaryBox) {
+    summaryBox.innerHTML = [
+      `总评价：${summary.total || 0}`,
+      `今日新增：${summary.today_count || 0}`,
+      `平均分：${summary.avg_score ? Number(summary.avg_score).toFixed(2) : '0.00'}`,
+      `好评数：${summary.positive_count || 0}`,
+      ...(data.byQueue || []).slice(0, 6).map(item => `${item._id || 'default'} · 均分 ${item.avg_score ? Number(item.avg_score).toFixed(2) : '0.00'} · ${item.total || 0} 条`)
+    ].map(line => `<div style="padding:4px 0;border-bottom:1px solid #eee;">${escapeHtml(line)}</div>`).join('') || '暂无满意度数据';
+  }
+  const recentBox = document.getElementById('csatRecentBox');
+  if (recentBox) {
+    recentBox.innerHTML = (data.recent || []).length
+      ? data.recent.map(item => `<div style="padding:6px 0;border-bottom:1px solid #eee;">${escapeHtml(item.visitor_id || '-')} · 队列 ${escapeHtml(item.queue_id || '-')} · ${item.csat_score || 0} 分${item.csat_comment ? ' · ' + escapeHtml(item.csat_comment) : ''}</div>`).join('')
+      : '暂无最近评价';
+  }
+}
+
+async function loadSourceMetrics(){
+  const data = await api('/api/admin/metrics/sources'); if(!data) return;
+  const box = document.getElementById('sourceMetricsBox');
+  if (box) {
+    box.innerHTML = (data.items || []).length
+      ? data.items.map(item => `<div style="padding:6px 0;border-bottom:1px solid #eee;">${escapeHtml(item._id || 'unknown')} · 总会话 ${item.total || 0} · 今日 ${item.today_count || 0} · 未读 ${item.unread_total || 0} · 手机 ${item.mobile_count || 0} / PC ${item.desktop_count || 0}</div>`).join('')
+      : '暂无来源统计数据';
+  }
+}
+
+async function loadLifecycleMetrics(){
+  const data = await api('/api/admin/metrics/lifecycle'); if(!data) return;
+  const box = document.getElementById('lifecycleMetricsBox');
+  if (box) {
+    box.innerHTML = (data.items || []).length
+      ? data.items.map(item => `<div style="padding:6px 0;border-bottom:1px solid #eee;">${escapeHtml(item._id || 'default')} · 首响 ${fmtDuration(item.avg_first_response_ms || 0)} · 解决 ${fmtDuration(item.avg_resolved_ms || 0)} · 已解决 ${item.resolved_count || 0} / 样本 ${item.sample_count || 0}</div>`).join('')
+      : '暂无生命周期统计数据';
+  }
+}
+
+async function loadWaitingPoolMetrics(){
+  const data = await api('/api/admin/metrics/waiting-pool'); if(!data) return;
+  const box = document.getElementById('waitingPoolMetricsBox');
+  if (box) {
+    box.innerHTML = (data.items || []).length
+      ? data.items.map(item => `<div style="padding:6px 0;border-bottom:1px solid #eee;">${escapeHtml(item._id || 'default')} · 待接待 ${item.waiting_count || 0} · 未读 ${item.unread_total || 0} · 最早积压 ${fmtTime(item.oldest_waiting_at)}</div>`).join('')
+      : '暂无待接待队列分布数据';
+  }
+}
+
+async function loadRuntimeSettings(){
+  const data = await api('/api/admin/runtime-settings'); if(!data?.settings) return;
+  runtimeSettings = { ...runtimeSettings, ...data.settings };
+  document.getElementById('settingsDefaultAgent').value = runtimeSettings.default_agent || '';
+  document.getElementById('settingsDefaultQueueId').value = runtimeSettings.default_queue_id || 'default';
+  document.getElementById('settingsWaitingSlaMs').value = runtimeSettings.waiting_sla_ms || 600000;
+  document.getElementById('settingsAutoRefreshMs').value = runtimeSettings.auto_refresh_ms || 5000;
+  document.getElementById('settingsConversationRefreshMs').value = runtimeSettings.conversation_refresh_ms || 2000;
+  document.getElementById('settingsRealtimePollMs').value = runtimeSettings.realtime_poll_ms || 3000;
+  document.getElementById('settingsOfflineMode').checked = !!runtimeSettings.offline_mode;
+  document.getElementById('settingsOfflineMessage').value = runtimeSettings.offline_message || '';
+  document.getElementById('settingsCsatEnabled').checked = runtimeSettings.csat_enabled !== false;
+  const hint = document.getElementById('runtimeSettingsHint');
+  if (hint) hint.textContent = `默认客服 ${runtimeSettings.default_agent || '-'} · 默认队列 ${runtimeSettings.default_queue_id || '-'} · SLA ${fmtDuration(runtimeSettings.waiting_sla_ms)} · 列表刷新 ${runtimeSettings.auto_refresh_ms}ms · 会话刷新 ${runtimeSettings.conversation_refresh_ms}ms · 实时推送 ${runtimeSettings.realtime_poll_ms}ms · 离线留言 ${runtimeSettings.offline_mode ? '开启' : '关闭'} · 满意度 ${runtimeSettings.csat_enabled === false ? '关闭' : '开启'}`;
+  applyRefreshTimers();
+}
+
+async function saveRuntimeSettings(){
+  const payload = {
+    default_agent: document.getElementById('settingsDefaultAgent').value.trim(),
+    default_queue_id: document.getElementById('settingsDefaultQueueId').value.trim(),
+    waiting_sla_ms: Number(document.getElementById('settingsWaitingSlaMs').value || runtimeSettings.waiting_sla_ms || 600000),
+    auto_refresh_ms: Number(document.getElementById('settingsAutoRefreshMs').value || runtimeSettings.auto_refresh_ms || 5000),
+    conversation_refresh_ms: Number(document.getElementById('settingsConversationRefreshMs').value || runtimeSettings.conversation_refresh_ms || 2000),
+    realtime_poll_ms: Number(document.getElementById('settingsRealtimePollMs').value || runtimeSettings.realtime_poll_ms || 3000),
+    offline_mode: document.getElementById('settingsOfflineMode').checked,
+    offline_message: document.getElementById('settingsOfflineMessage').value.trim(),
+    csat_enabled: document.getElementById('settingsCsatEnabled').checked
+  };
+  const data = await api('/api/admin/runtime-settings', { method:'POST', body: JSON.stringify(payload) });
+  if(!data?.settings) return;
+  runtimeSettings = { ...runtimeSettings, ...data.settings };
+  const hint = document.getElementById('runtimeSettingsHint');
+  if (hint) hint.textContent = '系统设置已保存';
+  connectEventStream();
+  applyRefreshTimers();
+  await reloadAll();
+}
+
+function applyRefreshTimers(){
+  if (reloadTimer) clearInterval(reloadTimer);
+  if (conversationRefreshTimer) clearInterval(conversationRefreshTimer);
+  reloadTimer = setInterval(async ()=>{ if (document.hidden) return; await reloadAll(); }, Math.max(2000, Number(runtimeSettings.auto_refresh_ms || 5000)));
+  conversationRefreshTimer = setInterval(async ()=>{ await refreshCurrentConversation(); }, Math.max(1000, Number(runtimeSettings.conversation_refresh_ms || 2000)));
+}
+
+async function loadSummary(){
+  const data = await api('/api/admin/summary'); if(!data) return;
+  const statusText = (data.byStatus || []).map(x => `${x._id || 'unknown'}: ${x.count}`).join(' / ');
+  const priorityText = (data.byPriority || []).map(x => `${x._id || 'normal'}: ${x.count}`).join(' / ');
+  document.getElementById('summaryBox').textContent = `状态 ${statusText || '-'}；优先级 ${priorityText || '-'}；待回复 ${data.waitingCount || 0}（${data.waitingRate || 0}%）；SLA超时 ${data.timedOutWaitingCount || 0}（阈值 ${fmtDuration(data.waitingSlaMs) || '-'}）；已解决 ${data.resolvedCount || 0}（${data.resolvedRate || 0}%）；平均首响 ${fmtDuration(data.avgFirstResponseMs)}`;
+  const slaStat = document.getElementById('statSlaTimeout');
+  if (slaStat) slaStat.textContent = data.timedOutWaitingCount || 0;
+  const workloadBox = document.getElementById('agentWorkloadBox');
+  if (workloadBox && Array.isArray(data.agentSummary)) {
+    workloadBox.innerHTML = data.agentSummary.length
+      ? data.agentSummary.map(item => `<div style="padding:6px 0;border-bottom:1px solid #eee;">${escapeHtml(item._id || '未分配')} · 总会话 ${item.conversationCount || 0} · 未读 ${item.unreadTotal || 0}</div>`).join('')
+      : '暂无客服工作量数据';
+  }
+}
+
+async function loadQuickReplies(){
+  const data = await api('/api/admin/quick-replies'); if(!data) return;
+  quickReplyItems = (data.items || []).map(parseQuickReplyItem).filter(Boolean);
+  favoriteQuickReplies = Array.isArray(data.favorites) ? data.favorites : [];
+  document.getElementById('quickReplyEditor').value = (data.items || []).join('\n');
+  const categorySelect = document.getElementById('quickReplyCategory');
+  const currentCategory = categorySelect?.value || 'all';
+  const categories = Array.from(new Set(quickReplyItems.map(item => item.category).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'zh-CN'));
+  categorySelect.innerHTML = '<option value="all">全部分类</option>' + categories.map(x => `<option value="${escapeHtml(x)}">${escapeHtml(x)}</option>`).join('');
+  if (categories.includes(currentCategory)) categorySelect.value = currentCategory;
+  renderQuickReplies();
+}
+
+async function loadStats(){
+  const data = await api('/api/admin/stats'); if(!data) return;
+  document.getElementById('statTotal').textContent = data.total || 0;
+  document.getElementById('statOpen').textContent = data.open || 0;
+  document.getElementById('statUnread').textContent = data.unread || 0;
+}
+async function loadConversations(options = {}){
+  const append = Boolean(options.append);
+  const keyword = encodeURIComponent(document.getElementById('searchInput').value.trim());
+  const searchMode = encodeURIComponent(document.getElementById('searchMode')?.value || 'all');
+  const priority = encodeURIComponent(document.getElementById('priorityFilter')?.value || 'all');
+  const queueId = encodeURIComponent(document.getElementById('queueFilter')?.value || 'all');
+  const unassignedOnly = document.getElementById('unassignedOnly')?.checked ? '&unassigned_only=1' : '';
+  const pendingGroupOnly = document.getElementById('pendingGroupOnly')?.checked ? '&pending_group_only=1' : '';
+  const agentId = encodeURIComponent(document.getElementById('agentFilter')?.value?.trim() || '');
+  const tag = encodeURIComponent(document.getElementById('tagFilter')?.value?.trim() || '');
+  const sortMode = document.getElementById('sortFilter')?.value || 'smart';
+  const sort = encodeURIComponent(sortMode);
+  const unreadFlag = unreadOnly ? '&unread_only=1' : '';
+  const slaFlag = slaOnly ? '&sla_only=1' : '';
+  const watchedFlag = watchedOnly ? '&watched_only=1' : '';
+  const paging = `&limit=${conversationPageLimit}&offset=${conversationPageOffset}`;
+  const data = await api('/api/admin/conversations?status=' + encodeURIComponent(currentFilter) + '&keyword=' + keyword + '&search_mode=' + searchMode + '&priority=' + priority + '&queue_id=' + queueId + '&agent_id=' + agentId + '&tag=' + tag + '&sort=' + sort + unreadFlag + slaFlag + watchedFlag + unassignedOnly + pendingGroupOnly + paging); if(!data) return;
+  const pageItems = data.items || [];
+  const selectedGroup = document.getElementById('groupFilter')?.value || currentGroupFilter || 'all';
+  currentGroupFilter = selectedGroup;
+  let filteredPageItems = pageItems;
+  if (selectedGroup !== 'all') {
+    const groupsData = await api('/api/admin/agent-groups');
+    const matchedGroup = (groupsData?.items || []).find(item => item.group_id === selectedGroup);
+    const queueIds = matchedGroup?.queue_ids || [];
+    filteredPageItems = queueIds.length ? pageItems.filter(x => queueIds.includes(String(x.queue_id || 'default'))) : [];
+  }
+  const allItems = append ? [...lastConversationItems, ...filteredPageItems] : filteredPageItems;
+  lastConversationItems = allItems;
+  conversationHasMore = Boolean(data.meta?.has_more);
+  conversationTotal = Number(data.meta?.total || allItems.length);
+  const unreadCount = Number(data.meta?.unread_count || 0);
+  const waitingCount = Number(data.meta?.waiting_count || 0);
+  const slaTimeoutCount = Number(data.meta?.sla_timeout_count || 0);
+  const statWaiting = document.getElementById('statWaiting');
+  if (statWaiting) statWaiting.textContent = waitingCount;
+  const unreadTab = document.getElementById('tab-unread');
+  if (unreadTab) unreadTab.textContent = `仅未读（${unreadCount}）`;
+  const waitingTab = document.getElementById('tab-waiting');
+  if (waitingTab) waitingTab.textContent = `仅待回复（${waitingCount}）`;
+  const slaTab = document.getElementById('tab-sla');
+  if (slaTab) slaTab.textContent = `SLA超时（${slaTimeoutCount}）`;
+  const slaStat = document.getElementById('statSlaTimeout');
+  if (slaStat) slaStat.textContent = slaTimeoutCount;
+  const pageInfo = document.getElementById('pageInfoText');
+  const currentPage = Math.floor(conversationPageOffset / conversationPageLimit) + 1;
+  const totalPages = Math.max(1, Math.ceil(conversationTotal / conversationPageLimit));
+  if (pageInfo) pageInfo.textContent = `第 ${currentPage} / ${totalPages} 页 · 当前显示 ${allItems.length} / ${conversationTotal}`;
+  const loadMoreBtn = document.getElementById('loadMoreBtn');
+  if (loadMoreBtn) loadMoreBtn.style.display = conversationHasMore ? 'inline-block' : 'none';
+  const prevBtn = document.getElementById('prevPageBtn');
+  if (prevBtn) prevBtn.disabled = conversationPageOffset === 0;
+  const nextBtn = document.getElementById('nextPageBtn');
+  if (nextBtn) nextBtn.disabled = !conversationHasMore && (conversationPageOffset + conversationPageLimit >= conversationTotal);
+  const items = allItems
+    .filter(x => !waitingOnly || isWaitingConversation(x))
+    .filter(x => !slaOnly || isSlaTimeoutConversation(x))
+    .sort((a, b) => sortMode === 'smart' ? 0 : compareConversations(a, b, sortMode));
+  document.getElementById('searchCountText').textContent = slaOnly
+    ? `当前SLA超时结果：${items.length || 0}；总SLA超时：${slaTimeoutCount}`
+    : waitingOnly
+      ? `当前待回复结果：${items.length || 0}；总待回复：${waitingCount}`
+      : `搜索结果：${items.length || 0} / ${Number(data.meta?.total || items.length)}；待回复：${waitingCount}；SLA超时：${slaTimeoutCount}`;
+  document.getElementById('list').innerHTML = items.length ? items.map(x => {
+    const replyInfo = getReplyWaitInfo(x);
+    const checked = selectedConversationIds.has(x._id) ? 'checked' : '';
+    const ringingClass = latestVisitorEvent?.conversationId === x._id && (latestVisitorEvent.timestamp || 0) > latestHandledVisitorTs ? 'ringing' : '';
+    const replyStage = getReplyStage(x);
+    return `
+    <div class="item ${currentId===x._id?'active':''} ${isWaitingConversation(x)?'waitingItem':''} ${ringingClass} ${getPriorityClass(x.priority)}" onclick="openConv('${x._id}')">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;justify-content:space-between;">
+        <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+          <input type="checkbox" ${checked} onclick="event.stopPropagation(); toggleConversationSelection('${x._id}')" />
+          <strong style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:180px;">${escapeHtml(x.visitor_name || x.visitor_id)}</strong>
+        </div>
+        <div class="small" style="color:#6b7280;white-space:nowrap;">${escapeHtml(replyStage.text)}</div>
+      </div>
+      <div class="meta">更新：${fmtTime(x.updated_at)} · 消息：${fmtTime(x.last_message_at || x.updated_at)} · 队列：${escapeHtml(x.queue_id || '-')} · ${escapeHtml(x.agent_id || '-')}</div>
+      ${compactMode ? '' : `<div class="meta" style="margin-top:4px;">${escapeHtml(x.visitor_source || '-')} / ${escapeHtml(x.visitor_device || '-')} / ${escapeHtml(x.visitor_phone || x.visitor_email || '-')}</div>`}
+      <div class="meta ${replyInfo.className}" style="margin-top:4px;">${escapeHtml(replyInfo.text)}</div>
+      ${x.snoozed_until && new Date(x.snoozed_until).getTime() > Date.now() ? `<div class="meta" style="margin-top:4px;color:#7c3aed;">稍后处理至：${fmtTime(x.snoozed_until)}${x.snooze_note ? ' · ' + escapeHtml(x.snooze_note) : ''}</div>` : ''}
+      ${compactMode ? '' : `<div class="meta" style="margin-top:4px;">首响：${x.first_visitor_message_at ? (x.first_agent_reply_at ? fmtRelativeDuration(new Date(x.first_agent_reply_at).getTime() - new Date(x.first_visitor_message_at).getTime()) : '未首响') : '-'} · 等待：${isWaitingConversation(x) ? fmtRelativeDuration(getWaitingAgeMs(x)) : '-'}</div>`}
+      <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;">
+        ${x.pinned ? `<span class="badge unread">置顶</span>` : ''}${x.watched ? `<span class="badge source">关注</span>` : ''}<span class="badge ${getStatusBadgeClass(x.status)}">${x.status}</span>${x.priority ? `<span class="badge tag">${escapeHtml(x.priority)}</span>` : ""}
+        ${x.channel === 'wecom_kf' || x.visitor_source === 'wecom_kf' ? `<span class="badge source">企业微信</span>` : ''}
+        ${x.need_human ? `<span class="badge unread">AI待人工</span>` : ''}
+        ${x.ai_last_replied_at ? `<span class="badge resolved">AI已回复</span>` : ''}
+        ${!compactMode && (x.visitor_source || x.visitor_device) ? `<span class="badge source">${escapeHtml([x.visitor_source, x.visitor_device].filter(Boolean).join(' / '))}</span>` : ''}
+        ${x.unread_count ? `<span class="badge unread">未读 ${x.unread_count}</span>` : ''}
+        ${x.waiting_flag ? `<span class="badge pending">待回复</span>` : ''}
+        ${x.pending_group_id ? `<span class="badge source">挂起到客服组 ${escapeHtml(x.pending_group_id)}${x.agent_id ? ` / 已归属客服 ${escapeHtml(x.agent_id)}` : ''}</span>` : ''}
+        ${(x.claim_mode || x.assigned_at || x.claimed_at || x.transferred_at) ? `<span class="badge source">协作 ${escapeHtml(x.claim_mode ? '已认领' : x.assign_mode ? '已分配' : (x.transferred_at ? '已转派' : '-'))}</span>` : ''}
+        ${x.assign_mode ? `<span class="badge device">${escapeHtml(x.assign_mode.includes('auto') ? '自动分配' : x.assign_mode.includes('manual') ? '手动分配' : x.assign_mode.includes('transfer') ? '转派分配' : x.assign_mode.includes('self') ? '自己接手' : '已分配')}</span>` : ''}
+        ${compactMode ? '' : (x.tags || []).map(tag => `<span class="badge tag clickableTag" onclick="event.stopPropagation(); applyTagFilter('${escapeHtml(String(tag || '').replace(/'/g, '&#39;'))}')">${escapeHtml(tag)}</span>`).join('')}
+      </div>
+      <div class="preview">${highlightKeyword(x.last_message_preview || '暂无消息')}</div>
+      <div class="small" style="margin-top:6px;color:#6b7280;">${escapeHtml(getLastSpeakerLabel(x))}${x.last_message_meta?.kind === 'file' ? ' · 文件消息' : ''} · ${escapeHtml(getHandleStateLabel(x))}</div>
+      ${compactMode ? '' : (x.message_search_hit?.content ? `<div class="small" style="margin-top:6px;color:#2563eb;">命中消息：${highlightKeyword(x.message_search_hit.content)}</div>` : '')}
+    </div>`;
+  }).join('') : '<div class="empty" style="height:auto;padding:30px 0;">暂无符合条件的会话</div>';
+  if (latestVisitorEvent?.conversationId && (latestVisitorEvent.timestamp || 0) > latestHandledVisitorTs) {
+    const latestItem = document.querySelector(`#list .item.ringing`);
+    if (latestItem) latestItem.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+  if(!currentId && initialHash && items.some(x => x._id === initialHash[1])) return openConv(initialHash[1]);
+  if(!currentId && items[0]) openConv(items[0]._id);
+}
+async function openConv(id){
+  currentId = id;
+  if (latestVisitorEvent?.conversationId === id) latestHandledVisitorTs = latestVisitorEvent.timestamp || latestHandledVisitorTs;
+  await loadConversationDetail();
+  await loadConversations();
+  await loadStats();
+  focusWorkbenchOnMobile();
+}
+async function loadConversationSummaryBox(){
+  if(!currentId) return;
+  const data = await fetchSummary();
+  const box = document.getElementById('conversationSummaryBox');
+  if(!data?.summary){ box.textContent = "暂无摘要"; renderConversationFocus(currentConversation, null); return; }
+  renderConversationFocus(currentConversation, data.summary);
+  box.innerHTML = [
+    `访客：${escapeHtml(data.summary.visitor_name || data.summary.visitor_id || '-')}`,
+    `协作状态：${escapeHtml(currentConversation?.status || data.summary.status || '-')} / ${currentConversation?.waiting_flag ? '待回复' : '非待回复'} / ${currentConversation?.pending_group_id ? ('挂起到客服组 ' + escapeHtml(currentConversation.pending_group_id)) : '未挂起到客服组'}`,
+    `当前归属：${escapeHtml(currentConversation?.agent_id || data.summary.agent_id || '-')} / ${escapeHtml(currentConversation?.queue_id || '-')} / ${escapeHtml(!currentConversation?.assign_mode ? '-' : currentConversation.assign_mode.includes('auto') ? '自动分配' : currentConversation.assign_mode.includes('manual') ? '手动分配' : currentConversation.assign_mode.includes('transfer') ? '转派分配' : currentConversation.assign_mode.includes('self') ? '自己接手' : '已分配')} / ${escapeHtml(currentConversation?.claim_mode ? ('协作已认领') : currentConversation?.assign_mode ? ('协作已分配') : (currentConversation?.transferred_at ? '协作已转派' : '协作无'))}`,
+    `优先级：${escapeHtml(data.summary.priority || '-')}`,
+    `建单时间：${fmtTime(data.summary.created_at)}`,
+    `最后更新：${fmtTime(data.summary.updated_at)}`,
+    `首条访客消息：${fmtTime(data.summary.first_visitor_message_at)}`,
+    `首次客服回复：${fmtTime(data.summary.first_agent_reply_at)}`,
+    `首响耗时：${fmtDuration(data.summary.first_response_ms)}`,
+    `最近访客消息：${fmtTime(data.summary.last_visitor_message_at)}`,
+    `最近客服回复：${fmtTime(data.summary.last_agent_reply_at)}`,
+    `客服消息状态：已读 ${data.summary.agent_message_read || 0} / 已送达 ${data.summary.agent_message_delivered || 0} / 总计 ${data.summary.agent_message_total || 0}`,
+    `访客消息状态：已读 ${data.summary.visitor_message_read || 0} / 已送达 ${data.summary.visitor_message_delivered || 0} / 总计 ${data.summary.visitor_message_total || 0}`
+  ].map(x => `<div style="padding:4px 0;border-bottom:1px solid #eee;">${x}</div>`).join('');
+}
+
+async function loadVisitorHistory(visitorId){
+  if(!visitorId) return;
+  const data = await api('/api/admin/visitors/' + encodeURIComponent(visitorId) + '/history'); if(!data) return;
+  const box = document.getElementById('historyBox');
+  box.innerHTML = (data.items || []).length
+    ? data.items.map(x => `<div style="padding:6px 0;border-bottom:1px solid #eee;">${fmtTime(x.updated_at)} · ${escapeHtml(x.status || 'open')} · ${escapeHtml(x.last_message_preview || '暂无消息')}</div>`).join('')
+    : '暂无历史会话';
+}
+
+async function loadConversationTimeline(){
+  if(!currentId) return;
+  const data = await api('/api/admin/conversations/' + currentId + '/timeline');
+  const box = document.getElementById('timelineBox');
+  if(!data?.ok){ box.textContent = '暂无时间线'; return; }
+  box.innerHTML = (data.items || []).length
+    ? data.items.map(x => `<div style="padding:6px 0;border-bottom:1px solid #eee;"><div>${fmtTime(x.at)} · ${escapeHtml(x.text || '-')}</div>${x.type === 'audit' ? `<div class="small" style="color:#6b7280;margin-top:4px;">协作流转记录</div>` : ''}</div>`).join('')
+    : '暂无时间线';
+}
+
+function renderConversationFocus(conversation, summary){
+  const box = document.getElementById('conversationFocusText');
+  const latestBox = document.getElementById('conversationLatestText');
+  if (!box) return;
+  if (!conversation) {
+    box.textContent = '请选择左侧会话开始处理';
+    if (latestBox) latestBox.textContent = '最后消息摘要：-';
+    return;
+  }
+  const status = conversation?.status || 'open';
+  const priority = conversation?.priority || 'normal';
+  const visitorName = conversation?.visitor?.name || conversation?.visitor_id || '-';
+  const unread = Number(conversation?.unread_count || 0);
+  const source = conversation?.visitor?.source || '-';
+  const device = conversation?.visitor?.device || '-';
+  const note = conversation?.note || '无内部备注';
+  const tags = (conversation?.tags || []).join('、') || '无标签';
+  box.innerHTML = `访客：${escapeHtml(visitorName)} · 状态：${escapeHtml(status)} · 优先级：${escapeHtml(priority)} · 未读：${unread}<br>来源：${escapeHtml(source)} · 渠道：${escapeHtml(conversation?.channel || 'web')} · 设备：${escapeHtml(device)}<br>AI：${conversation?.need_human ? '待人工接管' : conversation?.ai_last_replied_at ? '已自动回复' : '-'}${conversation?.ai_fallback_reason ? ' · ' + escapeHtml(conversation.ai_fallback_reason) : ''}<br>协作：${conversation?.agent_id || '-'} / ${conversation?.queue_id || '-'} / ${conversation?.pending_group_id ? ('挂起到客服组 ' + escapeHtml(conversation.pending_group_id) + (conversation?.agent_id ? ' / 已归属客服 ' + escapeHtml(conversation.agent_id) : '')) : '未挂起到客服组'} / ${conversation?.assign_mode ? (conversation.assign_mode.includes('auto') ? '自动分配' : conversation.assign_mode.includes('manual') ? '手动分配' : conversation.assign_mode.includes('transfer') ? '转派分配' : conversation.assign_mode.includes('self') ? '自己接手' : '已分配') : '-'}<br>标签：${escapeHtml(tags)}<br>内部备注：${escapeHtml(note)}`;
+  if (latestBox) {
+    const lastVisitor = summary?.last_visitor_message_content ? `访客：${summary.last_visitor_message_content}` : '访客：-';
+    const lastAgent = summary?.last_agent_reply_content ? `客服：${summary.last_agent_reply_content}` : '客服：-';
+    latestBox.innerHTML = `最后消息摘要：<br>${escapeHtml(lastVisitor)}<br>${escapeHtml(lastAgent)}`;
+  }
+}
+
+async function loadConversationDetail(){
+  if(!currentId) return;
+  const data = await api('/api/admin/messages/' + currentId); if(!data) return;
+  currentConversation = data.conversation || null;
+  document.getElementById('visitorId').textContent = currentConversation?.visitor_id || '-';
+  document.getElementById('conversationIdText').textContent = currentId || '-';
+  document.getElementById('visitorName').textContent = currentConversation?.visitor?.name || '-';
+  document.getElementById('visitorSourceDevice').textContent = `${currentConversation?.visitor?.source || '-'} / ${currentConversation?.visitor?.device || '-'}`;
+  document.getElementById('visitorContact').textContent = currentConversation?.visitor?.phone || currentConversation?.visitor?.email || '-';
+  document.getElementById('visitorBusinessInfo').textContent = `业务类型：${currentConversation?.visitor?.business_type || '-'} / 订单号：${currentConversation?.visitor?.order_no || '-'} / 渠道：${currentConversation?.visitor?.campaign || '-'} / IP：${currentConversation?.visitor?.ip || '-'}`;
+  document.getElementById('visitorProfileName').value = currentConversation?.visitor?.name || '';
+  document.getElementById('visitorPhone').value = currentConversation?.visitor?.phone || '';
+  document.getElementById('visitorEmail').value = currentConversation?.visitor?.email || '';
+  document.getElementById('visitorSource').value = currentConversation?.visitor?.source || '';
+  document.getElementById('visitorReferrer').value = currentConversation?.visitor?.referrer || '';
+  document.getElementById('visitorCampaign').value = currentConversation?.visitor?.campaign || '';
+  document.getElementById('visitorLandingPage').value = currentConversation?.visitor?.landing_page || '';
+  document.getElementById('visitorOrderNo').value = currentConversation?.visitor?.order_no || '';
+  document.getElementById('visitorBusinessType').value = currentConversation?.visitor?.business_type || '';
+  document.getElementById('visitorIp').value = currentConversation?.visitor?.ip || '';
+  document.getElementById('visitorUserAgent').value = currentConversation?.visitor?.user_agent || '';
+  document.getElementById('visitorProfileNote').value = currentConversation?.visitor?.note || '';
+  document.getElementById('convStatus').textContent = currentConversation?.status || '-';
+  document.getElementById('statusSelect').value = currentConversation?.status || 'open';
+  document.getElementById('updatedAt').textContent = fmtTime(currentConversation?.updated_at);
+  document.getElementById('lastMessageAtText').textContent = fmtTime(currentConversation?.last_message_at);
+  document.getElementById('snoozeText').textContent = currentConversation?.snoozed_until ? `${fmtTime(currentConversation?.snoozed_until)}${currentConversation?.snooze_note ? ' · ' + currentConversation.snooze_note : ''}` : '-';
+  document.getElementById('snoozeUntilInput').value = currentConversation?.snoozed_until ? new Date(new Date(currentConversation.snoozed_until).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0,16) : '';
+  document.getElementById('snoozeNoteInput').value = currentConversation?.snooze_note || '';
+  document.getElementById('priorityText').textContent = currentConversation?.priority || 'normal';
+  document.getElementById('prioritySelect').value = currentConversation?.priority || 'normal';
+  document.getElementById('agentId').textContent = currentConversation?.agent_id || '-';
+  document.getElementById('queueIdText').textContent = currentConversation?.pending_group_id ? `${currentConversation?.queue_id || '-'} / 挂起到客服组 ${currentConversation.pending_group_id}${currentConversation?.agent_id ? ' / 已归属客服 ' + currentConversation.agent_id : ''}` : (currentConversation?.queue_id || '-');
+  document.getElementById('agentInput').value = currentConversation?.agent_id || '';
+  document.getElementById('conversationSummaryBox').dataset.pendingGroupId = currentConversation?.pending_group_id || '';
+  document.getElementById('conversationSummaryBox').dataset.assignMode = currentConversation?.assign_mode || '';
+  document.getElementById('conversationSummaryBox').innerHTML = `状态：${escapeHtml(currentConversation?.status || '-')} · ${currentConversation?.waiting_flag ? '待回复' : '非待回复'} · ${currentConversation?.pending_group_id ? ('挂起到客服组 ' + escapeHtml(currentConversation.pending_group_id) + ((currentConversation?.agent_id || data.summary.agent_id) ? ' / 已归属客服 ' + escapeHtml(currentConversation?.agent_id || data.summary.agent_id) : '')) : '未挂起到客服组'} · 当前归属 ${escapeHtml(currentConversation?.agent_id || '-')} / ${escapeHtml(currentConversation?.queue_id || '-')} / ${escapeHtml(!currentConversation?.assign_mode ? '-' : currentConversation.assign_mode.includes('auto') ? '自动分配' : currentConversation.assign_mode.includes('manual') ? '手动分配' : currentConversation.assign_mode.includes('transfer') ? '转派分配' : currentConversation.assign_mode.includes('self') ? '自己接手' : '已分配')} · 协作 ${escapeHtml(currentConversation?.claim_mode ? '已认领' : currentConversation?.assign_mode ? '已分配' : (currentConversation?.transferred_at ? '已转派' : '-'))}`;
+  const queueSelect = document.getElementById('queueSelect'); if(queueSelect && currentConversation?.queue_id) queueSelect.value = currentConversation.queue_id;
+  document.getElementById('tagsInput').value = (currentConversation?.tags || []).join(', ');
+  document.getElementById('noteInput').value = currentConversation?.note || '';
+  loadDraft();
+  await loadVisitorHistory(currentConversation?.visitor_id);
+  await loadConversationSummaryBox();
+  await loadConversationTimeline();
+  document.getElementById('closeBtn').disabled = !currentConversation || currentConversation.status === 'closed';
+  document.getElementById('reopenBtn').disabled = !currentConversation || currentConversation.status === 'open';
+  document.getElementById('pinBtn').textContent = currentConversation?.pinned ? '取消置顶' : '置顶会话';
+  document.getElementById('watchBtn').textContent = currentConversation?.watched ? '取消关注' : '关注会话';
+  document.getElementById('messageCountText').textContent = '消息条数：' + (data.items.length || 0);
+  const box = document.getElementById('messages');
+  box.innerHTML = data.items.length
+    ? data.items.map((m, index) => {
+        const prev = index > 0 ? data.items[index - 1] : null;
+        const divider = needsTimeDivider(prev, m) ? `<div class="timeDivider"><span>${fmtTime(m.created_at)}</span></div>` : '';
+        const fileLink = m.kind === 'file' && m.file ? `<a class="preview fileLink" href="${m.file.url}" target="_blank">查看文件：${escapeHtml(m.file.originalname)}</a>` : '';
+        const senderLabel = m.kind === 'internal_note' ? `内部备注 / ${escapeHtml(m.admin_user || '客服')}` : (m.sender_type === 'agent' ? '客服' : m.sender_type === 'system' ? '系统' : '访客');
+        const typeLabel = m.kind === 'file' ? '文件' : (m.kind === 'internal_note' ? '内部备注' : '文本');
+        const stateLabel = m.kind === 'internal_note'
+          ? '仅内部可见'
+          : m.sender_type === 'agent'
+            ? (m.read_at ? '访客已读' : (m.delivered_at ? '已送达访客' : '待送达'))
+            : (m.read_at ? '已读' : '未读');
+        return `${divider}<div class="msgWrap ${m.sender_type}"><div class="msg ${m.sender_type}">${escapeHtml(m.content)}</div>${fileLink}<div class="metaLine">${senderLabel} · ${typeLabel} · ${stateLabel}</div><div class="time">${fmtTime(m.created_at)}</div></div>`;
+      }).join('')
+    : '<div class="empty">当前会话暂无消息</div>';
+  box.scrollTop = box.scrollHeight;
+}
+async function uploadAdminFile(){
+  const file = document.getElementById('adminFileInput').files[0];
+  if(!file || !currentId) return;
+  const hint = document.getElementById('adminUploadHint');
+  hint.textContent = '文件发送状态：发送中';
+  const fd = new FormData();
+  fd.append('conversation_id', currentId);
+  fd.append('file', file);
+  await fetch('/api/admin/upload', { method:'POST', headers:{ Authorization: "Bearer " + token }, body: fd });
+  document.getElementById('adminFileInput').value = "";
+  hint.textContent = '文件发送状态：已发送';
+  await reloadAll();
+  await loadConversationDetail();
+}
+
+async function sendReply(){
+  const content = document.getElementById('content').value.trim();
+  if(!currentId){ document.getElementById('messageCountText').textContent = '请先选择会话'; return; }
+  if(!content) return;
+  await api('/api/admin/message',{method:'POST',body:JSON.stringify({conversation_id:currentId,content})});
+  clearDraft();
+  document.getElementById('content').value='';
+  await reloadAll();
+  await loadConversationDetail();
+}
+
+async function sendInternalNote(){
+  const content = document.getElementById('internalNoteInput').value.trim();
+  if(!currentId){ document.getElementById('messageCountText').textContent = '请先选择会话'; return; }
+  if(!content) return;
+  await api('/api/admin/internal-note',{method:'POST',body:JSON.stringify({conversation_id:currentId,content})});
+  document.getElementById('internalNoteInput').value='';
+  showCopyHint('内部备注已记录');
+  await reloadAll();
+  await loadConversationDetail();
+}
+async function closeConversation(){
+  if(!currentId) return;
+  await api('/api/admin/conversations/' + currentId + '/close',{method:'POST'});
+  await reloadAll();
+  await loadConversationDetail();
+}
+async function reopenConversation(){
+  if(!currentId) return;
+  await api('/api/admin/conversations/' + currentId + '/open',{method:'POST'});
+  await reloadAll();
+  await loadConversationDetail();
+}
+async function markAllRead(){
+  const data = await api('/api/admin/conversations/mark-all-read',{method:'POST'});
+  if(!data) return;
+  await reloadAll();
+  if(currentId) await loadConversationDetail();
+}
+
+async function togglePin(){
+  if(!currentId) return;
+  await api('/api/admin/conversations/' + currentId + '/pin',{method:'POST',body:JSON.stringify({pinned: !currentConversation?.pinned})});
+  await reloadAll();
+  await loadConversationDetail();
+}
+
+async function toggleWatch(){
+  if(!currentId) return;
+  await api('/api/admin/conversations/' + currentId + '/watch',{method:'POST',body:JSON.stringify({watched: !currentConversation?.watched})});
+  await reloadAll();
+  await loadConversationDetail();
+}
+
+async function saveSnooze(until, note = ''){
+  if(!currentId) return;
+  await api('/api/admin/conversations/' + currentId + '/snooze', { method:'POST', body: JSON.stringify({ until, note }) });
+  await reloadAll();
+  await loadConversationDetail();
+}
+
+async function applySnoozePreset(minutes){
+  const until = new Date(Date.now() + minutes * 60 * 1000).toISOString();
+  await saveSnooze(until, `预设稍后 ${minutes} 分钟`);
+}
+
+async function saveSnoozeFromInput(){
+  const raw = document.getElementById('snoozeUntilInput').value;
+  if(!raw) return;
+  const until = new Date(raw).toISOString();
+  const note = document.getElementById('snoozeNoteInput').value.trim();
+  await saveSnooze(until, note);
+}
+
+async function clearSnooze(){
+  await saveSnooze(null, '');
+}
+
+async function saveStatus(){
+  if(!currentId) return;
+  const status = document.getElementById('statusSelect').value;
+  await api('/api/admin/conversations/' + currentId + '/status',{method:'POST',body:JSON.stringify({status})});
+  await reloadAll();
+  await loadConversationDetail();
+}
+
+async function savePriority(){
+  if(!currentId) return;
+  const priority = document.getElementById('prioritySelect').value;
+  await api('/api/admin/conversations/' + currentId + '/priority',{method:'POST',body:JSON.stringify({priority})});
+  await reloadAll();
+  await loadConversationDetail();
+}
+
+async function assignAgent(){
+  if(!currentId) return;
+  const agent_id = document.getElementById('agentInput').value.trim();
+  await api('/api/admin/conversations/' + currentId + '/assign',{method:'POST',body:JSON.stringify({agent_id})});
+  await reloadAll();
+  await loadConversationDetail();
+}
+async function autoAssignConversation(){
+  if(!currentId) return;
+  const data = await api('/api/admin/conversations/' + currentId + '/auto-assign',{method:'POST'});
+  if(!data?.ok){ showCopyHint('自动分配失败：当前没有在线客服'); return; }
+  showCopyHint('已自动分配给 ' + (data.agent_id || '-'));
+  document.getElementById('agentInput').value = data.agent_id || '';
+  await reloadAll();
+  await loadConversationDetail();
+}
+async function appendTags(){
+  if(!currentId) return;
+  const tags = document.getElementById('tagsInput').value;
+  await api('/api/admin/conversations/' + currentId + '/merge-tags',{method:'POST',body:JSON.stringify({tags})});
+  await reloadAll();
+  await loadConversationDetail();
+}
+
+function fillAgentWithCurrentUser(){ document.getElementById('agentInput').value = document.getElementById('adminUser').textContent || "admin"; }
+
+async function assignSelf(){
+  if(!currentId) return;
+  await api('/api/admin/conversations/' + currentId + '/assign-self',{method:'POST'});
+  await reloadAll();
+  await loadConversationDetail();
+}
+
+async function claimConversation(){
+  if(!currentId) return;
+  const data = await api('/api/admin/conversations/' + currentId + '/claim',{method:'POST'});
+  if(!data?.ok){ showCopyHint('认领失败，可能已被他人接手'); return; }
+  showCopyHint('会话已认领');
+  await reloadAll();
+  await loadConversationDetail();
+}
+
+async function changeConversationQueue(){
+  if(!currentId) return;
+  const queue_id = document.getElementById('queueSelect').value;
+  const data = await api('/api/admin/conversations/' + currentId + '/queue',{method:'POST',body:JSON.stringify({queue_id})});
+  if(!data?.ok){ showCopyHint('切换队列失败'); return; }
+  showCopyHint('队列已切换到 ' + (data.queue_id || '-'));
+  await reloadAll();
+  await loadConversationDetail();
+}
+
+async function queueAutoAssignConversation(){
+  if(!currentId) return;
+  const queue_id = document.getElementById('queueSelect').value;
+  const group_id = document.getElementById('transferGroupSelect')?.value || '';
+  const data = await api('/api/admin/conversations/' + currentId + '/queue-auto-assign',{method:'POST',body:JSON.stringify({queue_id,group_id})});
+  if(!data?.ok){ showCopyHint(data?.error === 'group_queue_mismatch' ? '目标客服组未关联该队列，请先调整客服组队列关系' : data?.error === 'no_online_agent_in_group_queue' ? '目标客服组暂无可承接该队列的在线客服，会话已挂起等待该组承接' : data?.error === 'no_online_agent_in_queue' ? '该队列暂无在线客服' : '转队列自动分配失败'); return; }
+  showCopyHint('已转到队列 ' + (data.queue_id || '-') + (data.group_id ? (' · 客服组 ' + data.group_id) : '') + ' 并分配给 ' + (data.agent_id || '-'));
+  await reloadAll();
+  await loadConversationDetail();
+}
+
+async function openWaitingPoolConversation(conversationId){
+  if(!conversationId) return;
+  await openConv(conversationId);
+}
+
+async function assignSelfSpecificConversation(conversationId){
+  if(!conversationId) return;
+  await api('/api/admin/conversations/' + conversationId + '/assign-self',{method:'POST'});
+  showCopyHint('已自己接手');
+  await reloadAll();
+  if(currentId === conversationId) await loadConversationDetail();
+}
+
+async function claimSpecificConversation(conversationId){
+  if(!conversationId) return;
+  const data = await api('/api/admin/conversations/' + conversationId + '/claim',{method:'POST'});
+  if(!data?.ok){ showCopyHint('认领失败，可能已被他人接手'); return; }
+  showCopyHint('会话已认领');
+  await reloadAll();
+  if(currentId === conversationId) await loadConversationDetail();
+}
+
+async function queueAutoAssignSpecificConversation(conversationId, queueId){
+  if(!conversationId || !queueId) return;
+  const group_id = document.getElementById('transferGroupSelect')?.value || '';
+  const data = await api('/api/admin/conversations/' + conversationId + '/queue-auto-assign',{method:'POST',body:JSON.stringify({queue_id: queueId, group_id})});
+  if(!data?.ok){ showCopyHint(data?.error === 'no_online_agent_in_group_queue' ? '目标客服组没有可承接该队列的在线客服' : data?.error === 'no_online_agent_in_queue' ? '该队列暂无在线客服' : '待接待池自动分配失败'); return; }
+  showCopyHint('待接待会话已分配给 ' + (data.agent_id || '-'));
+  await reloadAll();
+  if(currentId === conversationId) await loadConversationDetail();
+}
+
+async function queueBatchAutoAssign(queueId){
+  if(!queueId) return;
+  const data = await api('/api/admin/queues/' + encodeURIComponent(queueId) + '/auto-assign',{method:'POST'});
+  if(!data?.ok){
+    if(data?.error === 'no_online_agent_in_queue') showCopyHint('该队列暂无在线客服');
+    else if(data?.error === 'no_waiting_conversation_in_queue') showCopyHint('该队列当前没有待接待会话');
+    else showCopyHint('队列一键自动分配失败');
+    return;
+  }
+  showCopyHint('队列 ' + (data.queue_id || '-') + ' 已分配会话给 ' + (data.agent_id || '-'));
+  await reloadAll();
+  if(currentId === data.conversation_id) await loadConversationDetail();
+}
+
+async function groupBatchAutoAssign(groupId){
+  if(!groupId) return;
+  const data = await api('/api/admin/agent-groups/' + encodeURIComponent(groupId) + '/auto-assign',{method:'POST'});
+  if(!data?.ok){
+    if(data?.error === 'group_has_no_online_agents') showCopyHint('该客服组暂无在线客服');
+    else if(data?.error === 'group_has_no_queues') showCopyHint('该客服组当前没有关联队列');
+    else if(data?.error === 'no_waiting_conversation_in_group') showCopyHint('该客服组当前没有待接待会话');
+    else if(data?.error === 'no_online_agent_for_group_queue') showCopyHint('该客服组没有可承接当前队列的在线客服');
+    else showCopyHint('客服组一键自动分配失败');
+    return;
+  }
+  showCopyHint('客服组 ' + (data.group_id || '-') + ' 已分配会话给 ' + (data.agent_id || '-'));
+  await reloadAll();
+  if(currentId === data.conversation_id) await loadConversationDetail();
+}
+
+async function transferConversation(){
+  if(!currentId) return;
+  const target_agent_id = document.getElementById('agentInput').value.trim();
+  const reason = document.getElementById('transferReasonInput').value.trim();
+  if(!target_agent_id){ showCopyHint('请先填写目标客服'); return; }
+  const data = await api('/api/admin/conversations/' + currentId + '/transfer',{method:'POST',body:JSON.stringify({target_agent_id,reason})});
+  if(!data?.ok){ showCopyHint('转交失败或无权限'); return; }
+  showCopyHint('会话已转交');
+  await reloadAll();
+  await loadConversationDetail();
+}
+
+async function transferToQueue(){
+  if(!currentId) return;
+  const target_queue_id = document.getElementById('queueSelect').value;
+  const target_group_id = document.getElementById('transferGroupSelect')?.value || '';
+  const reason = document.getElementById('transferReasonInput').value.trim();
+  if(!target_queue_id){ showCopyHint('请先选择目标队列'); return; }
+  const data = await api('/api/admin/conversations/' + currentId + '/transfer-queue',{method:'POST',body:JSON.stringify({target_queue_id,target_group_id,reason})});
+  if(!data?.ok){
+    showCopyHint(data?.error === 'group_queue_mismatch' ? '目标客服组未关联该队列' : '转组失败或无权限');
+    return;
+  }
+  showCopyHint('会话已转到 ' + (data.group_id ? ('客服组 ' + data.group_id + ' / ') : '') + (data.queue_id || '-'));
+  await reloadAll();
+  await loadConversationDetail();
+}
+
+async function saveMeta(){
+  if(!currentId) return;
+  const tags = document.getElementById('tagsInput').value;
+  const note = document.getElementById('noteInput').value;
+  await api('/api/admin/conversations/' + currentId + '/meta',{method:'POST',body:JSON.stringify({tags,note})});
+  await reloadAll();
+  await loadConversationDetail();
+}
+
+async function saveVisitorProfile(){
+  const visitorId = document.getElementById('visitorId')?.textContent || '';
+  if(!visitorId || visitorId === '-') return;
+  await api('/api/admin/visitors/' + encodeURIComponent(visitorId) + '/profile', {
+    method:'POST',
+    body:JSON.stringify({
+      name: document.getElementById('visitorProfileName').value.trim(),
+      phone: document.getElementById('visitorPhone').value.trim(),
+      email: document.getElementById('visitorEmail').value.trim(),
+      source: document.getElementById('visitorSource').value.trim(),
+      referrer: document.getElementById('visitorReferrer').value.trim(),
+      campaign: document.getElementById('visitorCampaign').value.trim(),
+      landing_page: document.getElementById('visitorLandingPage').value.trim(),
+      order_no: document.getElementById('visitorOrderNo').value.trim(),
+      business_type: document.getElementById('visitorBusinessType').value.trim(),
+      ip: document.getElementById('visitorIp').value.trim(),
+      user_agent: document.getElementById('visitorUserAgent').value.trim(),
+      note: document.getElementById('visitorProfileNote').value.trim()
+    })
+  });
+  showCopyHint('访客资料已保存');
+  await reloadAll();
+  await loadConversationDetail();
+}
+let eventSource = null;
+function connectEventStream(){
+  try { if (eventSource) eventSource.close(); } catch {}
+  eventSource = new EventSource('/api/admin/events?token=' + encodeURIComponent(token));
+  const text = document.getElementById('realtimeStatusText');
+  const waitingText = document.getElementById('waitingPoolAlertText');
+  if (text) text.textContent = '实时通道：连接中...';
+  eventSource.onopen = () => { if (text) text.textContent = '实时通道：已连接'; updateLiveAlert('实时通道已连接', false); };
+  eventSource.onerror = () => { if (text) text.textContent = '实时通道：重连中'; updateLiveAlert('实时通道重连中', false); };
+  eventSource.addEventListener('summary', async (event) => {
+    try {
+      const data = JSON.parse(event.data || '{}');
+      if (text) text.textContent = '实时通道：已连接 ' + (data.ts || '');
+      const latestVisitorTs = data.latest_visitor_message_at ? new Date(data.latest_visitor_message_at).getTime() : 0;
+      latestVisitorEvent = {
+        conversationId: data.latest_visitor_message_conversation_id || '',
+        timestamp: latestVisitorTs,
+        preview: data.latest_visitor_message_preview || ''
+      };
+      const hasFreshVisitorMessage = latestVisitorEvent.conversationId && latestVisitorTs > latestHandledVisitorTs;
+      const latestAssignmentEvent = data.latest_assignment_event || null;
+      if (latestAssignmentEvent?.action) {
+        const assignmentText = [
+          latestAssignmentEvent.action,
+          latestAssignmentEvent.queue_id ? '队列 ' + latestAssignmentEvent.queue_id : '',
+          latestAssignmentEvent.group_id ? '客服组 ' + latestAssignmentEvent.group_id : '',
+          latestAssignmentEvent.agent_id ? '客服 ' + latestAssignmentEvent.agent_id : '',
+          latestAssignmentEvent.mode ? '模式 ' + latestAssignmentEvent.mode : ''
+        ].filter(Boolean).join(' · ');
+        updateLiveAlert(
+          hasFreshVisitorMessage
+            ? `实时协作更新 · ${assignmentText}；同时有新访客消息`
+            : `实时协作更新 · ${assignmentText}`,
+          hasFreshVisitorMessage
+        );
+      } else {
+        updateLiveAlert(
+          hasFreshVisitorMessage
+            ? `新访客消息 · ${truncateText(latestVisitorEvent.preview || '有新消息')} · 点击“跳到最新访客消息”可快速处理`
+            : '暂无未处理的实时访客新消息',
+          hasFreshVisitorMessage
+        );
+      }
+      const waitingPoolItems = Array.isArray(data.waiting_pool_items) ? data.waiting_pool_items : [];
+      if (waitingText) waitingText.innerHTML = waitingPoolItems.length
+        ? (() => {
+            const availableWaiting = waitingPoolItems.filter(item => !item.agent_id);
+            const availableUrgent = availableWaiting.find(item => item.unread_count > 0) || availableWaiting[0] || null;
+            const heldUrgent = waitingPoolItems.find(item => item.pending_group_id) || null;
+            const topUrgent = availableUrgent || waitingPoolItems.find(item => item.unread_count > 0) || waitingPoolItems[0];
+            const topActionPrefix = topUrgent?.agent_id ? '当前顶部操作：' : '当前顶部可操作：';
+            const topActions = topUrgent ? `<div style="margin-top:6px;"><div class="small" style="color:#6b7280;margin-bottom:4px;">${topActionPrefix}</div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="ghost" ${topUrgent.agent_id ? 'style=\"opacity:.7;\"' : ''} onclick="openWaitingPoolConversation('${escapeHtml(String(topUrgent._id || '').replace(/'/g, '&#39;'))}')">打开</button>${topUrgent.agent_id ? '' : `<button class="ghost" onclick="assignSelfSpecificConversation('${escapeHtml(String(topUrgent._id || '').replace(/'/g, '&#39;'))}')">自己接手</button><button class="ghost" onclick="claimSpecificConversation('${escapeHtml(String(topUrgent._id || '').replace(/'/g, '&#39;'))}')">认领</button><button class="ghost" onclick="queueAutoAssignSpecificConversation('${escapeHtml(String(topUrgent._id || '').replace(/'/g, '&#39;'))}','${escapeHtml(String(topUrgent.queue_id || '').replace(/'/g, '&#39;'))}')">队列自动分配</button>`}</div></div>` : '';
+            return `待接待池：${waitingPoolItems.length} 个 / 可分配 ${availableWaiting.length}<br>优先可分配：${availableUrgent ? `${escapeHtml(availableUrgent.visitor_id || '-')} / ${escapeHtml(availableUrgent.queue_id || '-')}${availableUrgent.pending_group_id ? ' / 挂起到客服组 ' + escapeHtml(availableUrgent.pending_group_id) : ''}${availableUrgent.agent_id ? ' / 已归属客服 ' + escapeHtml(availableUrgent.agent_id) : ''}` : '暂无'}<br>组挂起优先：${heldUrgent ? `${escapeHtml(heldUrgent.visitor_id || '-')} / ${escapeHtml(heldUrgent.queue_id || '-')}${heldUrgent.pending_group_id ? ' / 挂起到客服组 ' + escapeHtml(heldUrgent.pending_group_id) : ''}${heldUrgent.agent_id ? ' / 已归属客服 ' + escapeHtml(heldUrgent.agent_id) : ''}` : '暂无'}<br>当前顶部：${escapeHtml(topUrgent?.visitor_id || '-')} / ${escapeHtml(topUrgent?.queue_id || '-')}${topUrgent?.pending_group_id ? ' / 挂起到客服组 ' + escapeHtml(topUrgent.pending_group_id) : ''}${topUrgent?.agent_id ? ' / 已归属客服 ' + escapeHtml(topUrgent.agent_id) : ''}${topActions}`;
+          })()
+        : '待接待池：当前为空';
+      const waitingPoolBox = document.getElementById('waitingPoolBox');
+      if (waitingPoolBox) {
+        if (!waitingPoolItems.length) {
+          waitingPoolBox.innerHTML = '当前没有待接待会话';
+        } else {
+          const grouped = waitingPoolItems.reduce((acc, item) => {
+            const key = item.queue_id || 'default';
+            (acc[key] ||= []).push(item);
+            return acc;
+          }, {});
+          waitingPoolBox.innerHTML = Object.entries(grouped).map(([queueId, items]) => `<div style="padding:6px 0 10px;border-bottom:1px solid #eee;"><div style="font-weight:700;margin-bottom:6px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">队列 ${escapeHtml(queueId)} · 待接待 ${items.length}<button class="ghost" ${items.filter(item => !item.agent_id).length ? '' : 'style=\"opacity:.5;\"'} onclick="queueBatchAutoAssign('${escapeHtml(String(queueId).replace(/'/g, '&#39;'))}')">本队列一键分配${items.filter(item => !item.agent_id).length ? `（可分配 ${items.filter(item => !item.agent_id).length}）` : '（当前无可分配项）'}</button></div>${items.map(item => `<div style="padding:6px 0 8px 8px;border-left:2px solid #e5e7eb;margin-bottom:6px;"><div>${escapeHtml(item.visitor_id || '-')} · 未读 ${item.unread_count || 0}${item.pending_group_id ? ` · 挂起到客服组 ${escapeHtml(item.pending_group_id)}` : ''}${item.agent_id ? ` · 已归属客服 ${escapeHtml(item.agent_id)}` : ''}${(item.claim_mode || item.assign_mode) ? ` · 协作 ${escapeHtml(item.claim_mode ? '已认领' : '已分配')}` : ''}</div><div class="small" style="margin:4px 0;">${escapeHtml(item.last_message_preview || '暂无消息')}</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;"><button class="ghost" onclick="openWaitingPoolConversation('${item._id}')">打开</button>${item.agent_id ? '' : `<button class="ghost" onclick="assignSelfSpecificConversation('${item._id}')">自己接手</button><button class="ghost" onclick="claimSpecificConversation('${item._id}')">认领</button><button class="ghost" onclick="queueAutoAssignSpecificConversation('${item._id}','${escapeHtml(String(item.queue_id || '').replace(/'/g, '&#39;'))}')">队列自动分配</button>`}</div></div>`).join('')}</div>`).join('');
+        }
+      }
+      const queueRosterBox = document.getElementById('queueRosterBox');
+      if (queueRosterBox && Array.isArray(data.queues)) {
+        queueRosterBox.innerHTML = data.queues.length
+          ? data.queues.map(item => `<div style="padding:6px 0;border-bottom:1px solid #eee;">${escapeHtml(item.queue_id || 'default')} · 打开 ${item.open_count || 0} · 未读 ${item.unread_total || 0}</div>`).join('')
+          : '暂无队列数据';
+      }
+      await loadStats();
+      await loadConversations();
+      if (currentId) await loadConversationDetail();
+    } catch {}
+  });
+}
+
+function tickRefresh(){
+  const el = document.getElementById('refreshText');
+  if (el) el.textContent = `自动刷新：${refreshLeft}s`;
+  refreshLeft -= 1;
+  if (refreshLeft < 0) refreshLeft = 5;
+}
+
+async function loadFaqs(){
+  const q = encodeURIComponent(document.getElementById('faqSearchInput')?.value || '');
+  const data = await api('/api/admin/faqs?q=' + q);
+  const box = document.getElementById('faqListBox');
+  if(!data?.ok){ box.textContent = 'FAQ 加载失败'; return; }
+  box.innerHTML = (data.items || []).map(item => `<div style="border-bottom:1px solid #e5e7eb;padding:6px 0;cursor:pointer" onclick='fillFaqForm(${JSON.stringify(JSON.stringify(item))})'><b>${escapeHtml(item.question)}</b><br/>${escapeHtml(String(item.answer||'').slice(0,80))}<br/><span class="meta">${escapeHtml(item.category||'-')} · ${item.enabled===false?'停用':'启用'} · ${fmtTime(item.updated_at||item.created_at)}</span></div>`).join('') || '暂无 FAQ';
+}
+function fillFaqForm(raw){
+  const item = JSON.parse(raw);
+  document.getElementById('faqIdInput').value = item._id || '';
+  document.getElementById('faqQuestionInput').value = item.question || '';
+  document.getElementById('faqAliasesInput').value = (item.aliases || []).join('\n');
+  document.getElementById('faqAnswerInput').value = item.answer || '';
+  document.getElementById('faqCategoryInput').value = item.category || '';
+  document.getElementById('faqTagsInput').value = (item.tags || []).join(',');
+  document.getElementById('faqEnabledInput').checked = item.enabled !== false;
+  document.getElementById('faqHintText').textContent = '已载入 FAQ：' + (item.question || '');
+}
+function clearFaqForm(){
+  ['faqIdInput','faqQuestionInput','faqAliasesInput','faqAnswerInput','faqCategoryInput','faqTagsInput'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
+  document.getElementById('faqEnabledInput').checked = true;
+  document.getElementById('faqHintText').textContent = '新建 FAQ';
+}
+async function saveFaqItem(){
+  const payload = {
+    _id: document.getElementById('faqIdInput').value,
+    question: document.getElementById('faqQuestionInput').value,
+    aliases: document.getElementById('faqAliasesInput').value.split('\n').map(x=>x.trim()).filter(Boolean),
+    answer: document.getElementById('faqAnswerInput').value,
+    category: document.getElementById('faqCategoryInput').value,
+    tags: document.getElementById('faqTagsInput').value.split(',').map(x=>x.trim()).filter(Boolean),
+    enabled: document.getElementById('faqEnabledInput').checked
+  };
+  const data = await api('/api/admin/faqs', { method:'POST', body: JSON.stringify(payload) });
+  document.getElementById('faqHintText').textContent = data?.ok ? 'FAQ 已保存' : ('保存失败：' + (data?.error || 'unknown'));
+  if(data?.ok){ document.getElementById('faqIdInput').value = data.id || ''; await loadFaqs(); }
+}
+
+function fillFaqImportExample(){
+  document.getElementById('faqImportInput').value = JSON.stringify([
+    { question:'怎么充值？', aliases:['如何充值','充值入口在哪'], answer:'请进入首页点击充值按钮，选择金额后完成支付。', category:'充值支付', tags:['充值','支付'] },
+    { question:'怎么联系客服？', aliases:['人工客服在哪里'], answer:'您可以在当前企业微信客服窗口留言，我们会尽快处理。', category:'客服', tags:['客服'] }
+  ], null, 2);
+}
+async function importFaqs(){
+  const text = document.getElementById('faqImportInput').value.trim();
+  if(!text) return alert('请粘贴要导入的 FAQ 内容');
+  const data = await api('/api/admin/faqs/import', { method:'POST', body: JSON.stringify({ text, mode:'upsert' }) });
+  document.getElementById('faqHintText').textContent = data?.ok ? `导入完成：新增 ${data.inserted}，更新 ${data.updated}，跳过 ${data.skipped}` : ('导入失败：' + (data?.error || 'unknown'));
+  if(data?.ok) await loadFaqs();
+}
+async function deleteFaqItem(){
+  const id = document.getElementById('faqIdInput').value;
+  if(!id) return alert('请先选择要删除的 FAQ');
+  if(!confirm('确认删除当前 FAQ？')) return;
+  const data = await api('/api/admin/faqs/' + encodeURIComponent(id), { method:'DELETE' });
+  document.getElementById('faqHintText').textContent = data?.ok ? 'FAQ 已删除' : ('删除失败：' + (data?.error || 'unknown'));
+  if(data?.ok){ clearFaqForm(); await loadFaqs(); }
+}
+async function testAiAnswer(){
+  const question = document.getElementById('aiQuestionInput').value.trim();
+  if(!question) return alert('请输入测试问题');
+  const data = await api('/api/admin/ai/answer', { method:'POST', body: JSON.stringify({ question }) });
+  const box = document.getElementById('aiAnswerBox');
+  if(!data?.ok){ box.textContent = 'AI 测试失败：' + (data?.error || 'unknown'); return; }
+  box.innerHTML = `<b>回复：</b>${escapeHtml(data.answer)}<br/><b>分数：</b>${Number(data.score||0).toFixed(3)}<br/><b>转人工：</b>${data.fallback_to_human?'是':'否'}<br/><b>自动回复：</b>${data.auto_replied?'是':'否'}<br/><b>命中FAQ：</b>${(data.matches||[]).map(x=>escapeHtml(x.question)+'('+Number(x.score||0).toFixed(2)+')').join('，') || '-'}`;
+}
+async function loadAiSettings(){
+  const data = await api('/api/admin/ai/settings');
+  if(!data?.ok){ document.getElementById('aiSettingsHint').textContent='AI 设置加载失败'; return; }
+  const st = data.settings || {};
+  document.getElementById('aiAutoReplyEnabled').checked = st.auto_reply_enabled !== false;
+  document.getElementById('aiConfidenceThreshold').value = st.confidence_threshold ?? 0.75;
+  document.getElementById('aiModelInput').value = st.model || '';
+  document.getElementById('aiMaxTokensInput').value = st.max_tokens || 500;
+  document.getElementById('aiFallbackMessageInput').value = st.fallback_message || '';
+  document.getElementById('aiRiskKeywordsInput').value = (st.risk_keywords || []).join(',');
+  document.getElementById('aiSettingsHint').textContent='AI 设置已加载';
+}
+async function saveAiSettings(){
+  const payload = {
+    auto_reply_enabled: document.getElementById('aiAutoReplyEnabled').checked,
+    confidence_threshold: Number(document.getElementById('aiConfidenceThreshold').value || 0.75),
+    model: document.getElementById('aiModelInput').value,
+    max_tokens: Number(document.getElementById('aiMaxTokensInput').value || 500),
+    fallback_message: document.getElementById('aiFallbackMessageInput').value,
+    risk_keywords: document.getElementById('aiRiskKeywordsInput').value.split(',').map(x=>x.trim()).filter(Boolean)
+  };
+  const data = await api('/api/admin/ai/settings', { method:'POST', body: JSON.stringify(payload) });
+  document.getElementById('aiSettingsHint').textContent = data?.ok ? 'AI 设置已保存' : ('保存失败：' + (data?.error || 'unknown'));
+}
+
+async function loadWecomStatus(){
+  const data = await api('/api/admin/wecom/status');
+  const box = document.getElementById('wecomStatusBox');
+  if(!data?.ok){ box.textContent='企业微信自检失败'; return; }
+  const checks = data.checks || {};
+  box.innerHTML = `<b>整体状态：</b>${data.ready ? '已就绪' : '未就绪'}<br/><b>回调URL：</b>${escapeHtml(data.callback_url || '')}<br/>` +
+    Object.entries(checks).map(([k,v])=>`${escapeHtml(k)}：${v ? '✅' : '❌'}`).join('<br/>') +
+    `<br/><span class="meta">${(data.notes||[]).map(escapeHtml).join('；')}</span>`;
+}
+async function loadAiStats(){
+  const data = await api('/api/admin/ai/stats?days=7');
+  const box = document.getElementById('aiStatsBox');
+  if(!data?.ok){ box.textContent='FAQ 统计加载失败'; return; }
+  const s = data.summary || {};
+  box.innerHTML = `<b>最近${data.days}天：</b>总问题 ${s.total||0}，自动回复 ${s.auto_replied||0}，转人工 ${s.fallback_to_human||0}，平均分 ${Number(s.avg_score||0).toFixed(2)}<br/>` +
+    `<b>高频问题：</b><br/>${(data.top_questions||[]).slice(0,8).map(x=>`${escapeHtml(x._id||'-')} × ${x.count} / 转人工 ${x.fallback_count||0}`).join('<br/>') || '-'}<br/>` +
+    `<b>常转人工：</b><br/>${(data.fallback_questions||[]).slice(0,8).map(x=>`${escapeHtml(x._id||'-')} × ${x.count}`).join('<br/>') || '-'}<br/>` +
+    `<b>FAQ命中：</b><br/>${(data.faq_hits||[]).slice(0,8).map(x=>`${escapeHtml(x._id||'-')} × ${x.count} / ${Number(x.avg_score||0).toFixed(2)}`).join('<br/>') || '-'}`;
+}
+async function loadAiLogs(){
+  const data = await api('/api/admin/ai/logs?limit=30');
+  const box = document.getElementById('aiLogsBox');
+  if(!data?.ok){ box.textContent='AI 日志加载失败'; return; }
+  box.innerHTML = (data.items || []).map(item => `<div style="border-bottom:1px solid #e5e7eb;padding:6px 0;"><b>${escapeHtml(item.question)}</b><br/>${escapeHtml(item.answer)}<br/><span class="meta">分数 ${Number(item.score||0).toFixed(2)} · ${item.fallback_to_human?'转人工':'已答复'} · ${escapeHtml(item.channel||'-')} · ${fmtTime(item.created_at)}</span></div>`).join('') || '暂无 AI 日志';
+}
+
+async function reloadAll(){
+  await loadHealth();
+  await loadSessionInfo();
+  if (!adminPreferencesLoaded) await loadAdminPreferences();
+  await loadRuntimeSettings();
+  await loadAdminUsers();
+  await loadPopularTags();
+  await loadRecentFiles();
+  await loadAuditLog();
+  await loadAgentRoster();
+  await loadAgentGroups();
+  await loadQueues();
+  await loadWaitingPoolByGroup();
+  await loadTodayMetrics();
+  await loadQueueMetrics();
+  await loadCsatMetrics();
+  await loadSourceMetrics();
+  await loadLifecycleMetrics();
+  await loadWaitingPoolMetrics();
+  await loadSummary();
+  await loadQuickReplies();
+  await loadStats();
+  await loadConversations();
+  refreshLeft = 5;
+  tickRefresh();
+}
+async function refreshCurrentConversation(){
+  if (!currentId || document.hidden) return;
+  await loadConversationDetail();
+}
+const compactBtn = document.getElementById('compactModeBtn');
+if (compactBtn) compactBtn.textContent = compactMode ? '标准模式' : '紧凑模式';
+reloadAll();
+connectEventStream();
+setInterval(tickRefresh,1000);
+applyRefreshTimers();
+</script>
+</body>
+</html>

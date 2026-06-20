@@ -1,0 +1,15 @@
+[Unit]
+Description=Customer Service MVP
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/root/.openclaw/workspace/services/customer-service
+EnvironmentFile=-/root/.openclaw/workspace/services/customer-service/.env
+ExecStart=/usr/bin/node /root/.openclaw/workspace/services/customer-service/server/index.js
+Restart=always
+RestartSec=5
+User=root
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,16 @@
+{
+  "name": "customer-service",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Simple customer service system MVP",
+  "scripts": {
+    "start": "node server/index.js",
+    "check": "node scripts/check.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2",
+    "mongodb": "^6.6.2",
+    "multer": "^2.1.1"
+  }
+}

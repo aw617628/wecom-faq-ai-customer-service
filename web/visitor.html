@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>在线客服</title>
+  <style>
+    body{font-family:sans-serif;max-width:760px;margin:0 auto;padding:16px;background:#f6f7fb;color:#111827}
+    .box{background:#fff;border-radius:14px;padding:16px;box-shadow:0 2px 12px rgba(0,0,0,.06)}
+    .top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+    .status{font-size:13px;color:#6b7280}
+    .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+    #name{flex:1;min-width:180px}
+    #messages{height:420px;overflow:auto;border:1px solid #eee;padding:12px;border-radius:10px;margin:12px 0;background:#fafafa}
+    .msgWrap{display:flex;flex-direction:column;margin:8px 0}
+    .msgWrap.visitor{align-items:flex-end}
+    .msg{padding:8px 10px;border-radius:10px;max-width:80%;line-height:1.5;white-space:pre-wrap}
+    .visitor .msg{background:#dff4ff}
+    .agent .msg{background:#eee}
+    .time{font-size:12px;color:#6b7280;margin-top:4px}
+    .msgState{font-size:12px;color:#059669;margin-top:4px}
+    .empty{color:#6b7280;text-align:center;padding:40px 0}
+    input,button,textarea,select{padding:10px;border-radius:8px;border:1px solid #ccc}
+    #content{flex:1;min-width:220px}
+    button{cursor:pointer;background:#2563eb;color:#fff;border:none}
+    .quick{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+    .quick button{background:#4b5563}
+    .fileLink{display:inline-block;margin-top:6px;color:#2563eb;text-decoration:none}
+    .card{border:1px solid #e5e7eb;border-radius:10px;padding:12px;margin-top:12px;background:#fff}
+  </style>
+</head>
+<body>
+  <div class="box">
+    <div class="top">
+      <div>
+        <h2 style="margin:0 0 6px">在线客服</h2>
+        <div class="status" id="status">正在连接客服系统...</div><div class="status" id="connectionText">连接状态：初始化中</div>
+      </div>
+      <div class="status" id="visitorMeta">会自动保留访客身份与历史消息，支持截图/文件上传，也会持续显示连接状态、发送反馈、文件上传反馈、消息数量、回车发送、文件名提示、昵称反馈、消息清空、时间提示和占位优化</div>
+    </div>
+
+    <div class="row">
+      <input id="name" placeholder="请输入你的昵称" />
+      <button id="nameBtn" onclick="restartSession()">更新昵称</button>
+    </div><div class="status" id="nameHint">昵称状态：未更新</div>
+    <div class="row">
+      <input id="phone" placeholder="手机号（选填）" />
+      <input id="email" placeholder="邮箱（选填）" />
+    </div>
+    <div class="row">
+      <input id="source" placeholder="来源（选填，例如 广告/官网/Telegram）" />
+      <input id="visitorNote" placeholder="备注（选填）" />
+    </div>
+
+    <div class="card" id="offlineBox" style="display:none;">
+      <div style="font-weight:600;margin-bottom:6px;">当前为离线留言模式</div>
+      <div class="status" id="offlineMessageText">当前客服暂时不在线，你可以先留言，我们稍后联系你。</div>
+    </div>
+
+    <div class="status" id="visitorMessageCount">消息条数：0</div><div id="messages"><div class="empty">还没有消息，发一句试试。客服看到后会尽快回复。</div></div>
+
+    <div class="quick">
+      <button onclick="useQuick('你好，我想咨询一下')">咨询一下</button>
+      <button onclick="useQuick('我这边遇到了问题，需要帮助')">需要帮助</button>
+      <button onclick="useQuick('麻烦尽快帮我处理，谢谢')">尽快处理</button>
+    </div>
+
+    <div class="row">
+      <input id="content" placeholder="输入消息后按回车也可发送" onkeydown="if(event.key === 'Enter'){ event.preventDefault(); sendMessage(); }" />
+      <button id="sendBtn" onclick="sendMessage()">发送</button>
+      <button style="background:#6b7280" onclick="clearInput()">清空输入</button>
+      <button style="background:#6b7280" onclick="clearVisitorMessage()">清空消息框</button>
+    </div><div class="status" id="sendHint">发送状态：待发送</div>
+    <div class="row">
+      <input id="fileInput" type="file" onchange="showSelectedFile()" />
+      <button id="uploadBtn" onclick="uploadFile()">上传文件</button>
+    </div><div class="status" id="selectedFileText">已选文件：未选择</div><div class="status" id="uploadHint">上传状态：待上传</div>
+
+    <div class="card" id="ratingBox" style="display:none;">
+      <div style="font-weight:600;margin-bottom:6px;">服务满意度</div>
+      <div class="row">
+        <select id="ratingScore">
+          <option value="5">5分 - 很满意</option>
+          <option value="4">4分 - 满意</option>
+          <option value="3">3分 - 一般</option>
+          <option value="2">2分 - 不太满意</option>
+          <option value="1">1分 - 很不满意</option>
+        </select>
+      </div>
+      <div class="row">
+        <textarea id="ratingComment" placeholder="可选：补充你的评价" style="width:100%;min-height:80px;"></textarea>
+      </div>
+      <div class="row">
+        <button onclick="submitRating()">提交评价</button>
+      </div>
+      <div class="status" id="ratingHint">评价状态：未提交</div>
+    </div>
+  </div>
+<script>
+let visitorId = localStorage.getItem('visitor_id') || '';
+let visitorName = localStorage.getItem('visitor_name') || '访客';
+let visitorPhone = localStorage.getItem('visitor_phone') || '';
+let visitorEmail = localStorage.getItem('visitor_email') || '';
+let visitorSource = localStorage.getItem('visitor_source') || '';
+let visitorNote = localStorage.getItem('visitor_note') || '';
+let conversationId = '';
+let pollTimer = null;
+let visitorSettings = { offline_mode:false, offline_message:'', csat_enabled:true };
+document.getElementById('name').value = visitorName;
+document.getElementById('phone').value = visitorPhone;
+document.getElementById('email').value = visitorEmail;
+document.getElementById('source').value = visitorSource;
+document.getElementById('visitorNote').value = visitorNote;
+
+function setStatus(text){ document.getElementById('status').textContent = text; }
+function setConnection(text){ const el = document.getElementById('connectionText'); if (el) el.textContent = '连接状态：' + text; }
+function setLastSync(){ const now = new Date(); const el = document.getElementById('lastSyncText'); if (el) el.textContent = `最近同步：${now.toLocaleTimeString()}`; const t = document.getElementById('timeHint'); if (t) t.textContent = `当前时间：${now.toLocaleTimeString()}`; }
+function fmtTime(v){ return v ? new Date(v).toLocaleString() : '-'; }
+function escapeHtml(str){ return String(str||'').replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s])); }
+function renderMeta(){
+  const el = document.getElementById('visitorMeta');
+  if (el) el.textContent = `访客ID：${visitorId || '-'} · 昵称：${visitorName} · 手机：${visitorPhone || '-'} · 邮箱：${visitorEmail || '-'} · 来源：${visitorSource || '-'}`;
+}
+function useQuick(text){ document.getElementById('content').value = text; }
+function clearInput(){ document.getElementById('content').value = ''; }
+function clearVisitorMessage(){ document.getElementById('messages').innerHTML = '<div class="empty">消息框已清空显示，重新同步后会回来。</div>'; }
+function showSelectedFile(){
+  const file = document.getElementById('fileInput').files[0];
+  document.getElementById('selectedFileText').textContent = '已选文件：' + (file ? file.name : '未选择');
+}
+function applyVisitorSettings(){
+  const offlineBox = document.getElementById('offlineBox');
+  const offlineMessageText = document.getElementById('offlineMessageText');
+  const ratingBox = document.getElementById('ratingBox');
+  if (offlineBox) offlineBox.style.display = visitorSettings.offline_mode ? '' : 'none';
+  if (offlineMessageText) offlineMessageText.textContent = visitorSettings.offline_message || '当前客服暂时不在线，你可以先留言，我们稍后联系你。';
+  if (ratingBox) ratingBox.style.display = visitorSettings.csat_enabled ? '' : 'none';
+}
+
+async function loadVisitorSettings(){
+  try {
+    const res = await fetch('/api/visitor/settings');
+    const data = await res.json();
+    visitorSettings = { ...visitorSettings, ...data };
+    applyVisitorSettings();
+  } catch (e) {}
+}
+
+async function start(){
+  const res = await fetch('/api/visitor/start',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({
+      visitor_id:visitorId,
+      name:visitorName,
+      phone:visitorPhone,
+      email:visitorEmail,
+      source:visitorSource,
+      visitor_note:visitorNote,
+      referrer: document.referrer || ''
+    })
+  });
+  const data = await res.json();
+  visitorId = data.visitor_id;
+  conversationId = data.conversation_id;
+  visitorSettings.offline_mode = !!data.offline_mode;
+  visitorSettings.offline_message = data.offline_message || visitorSettings.offline_message;
+  localStorage.setItem('visitor_id', visitorId);
+  localStorage.setItem('visitor_name', visitorName);
+  localStorage.setItem('visitor_phone', visitorPhone);
+  localStorage.setItem('visitor_email', visitorEmail);
+  localStorage.setItem('visitor_source', visitorSource);
+  localStorage.setItem('visitor_note', visitorNote);
+  renderMeta();
+  applyVisitorSettings();
+  setStatus(visitorSettings.offline_mode ? '当前为离线留言模式，可先留言' : '已连接客服系统');
+  setConnection('正常');
+  await loadMessages();
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(loadMessages, 3000);
+}
+
+async function restartSession(){
+  const btn = document.getElementById('nameBtn');
+  const hint = document.getElementById('nameHint');
+  visitorName = document.getElementById('name').value.trim() || '访客';
+  visitorPhone = document.getElementById('phone').value.trim();
+  visitorEmail = document.getElementById('email').value.trim();
+  visitorSource = document.getElementById('source').value.trim();
+  visitorNote = document.getElementById('visitorNote').value.trim();
+  btn.disabled = true;
+  btn.textContent = '更新中...';
+  hint.textContent = '昵称状态：更新中';
+  setStatus('正在更新昵称...');
+  await start();
+  hint.textContent = '昵称状态：已更新';
+  btn.disabled = false;
+  btn.textContent = '更新昵称';
+}
+
+async function loadMessages(){
+  if(!conversationId) return;
+  try {
+    const res = await fetch('/api/visitor/messages/' + conversationId);
+    const data = await res.json();
+    document.getElementById('visitorMessageCount').textContent = '消息条数：' + (data.items.length || 0);
+    const box = document.getElementById('messages');
+    box.innerHTML = data.items.length
+      ? data.items.map(m => {
+          const fileLink = m.kind === 'file' && m.file ? `<a class="fileLink" href="${m.file.url}" target="_blank">查看文件：${escapeHtml(m.file.originalname)}</a>` : '';
+          const stateText = m.sender_type === 'visitor'
+            ? (m.read_at ? '客服已读' : (m.delivered_at ? '已送达客服' : '发送中'))
+            : (m.read_at ? '你已读' : (m.delivered_at ? '已送达' : '新消息'));
+          return `<div class="msgWrap ${m.sender_type}"><div class="msg">${escapeHtml(m.content)}</div>${fileLink}<div class="msgState">${stateText}</div><div class="time">${fmtTime(m.created_at)}</div></div>`;
+        }).join('')
+      : '<div class="empty">还没有消息，发一句试试。客服看到后会尽快回复。</div>';
+    box.scrollTop = box.scrollHeight;
+    setLastSync();
+    setConnection('正常');
+  } catch (e) {
+    setConnection('异常');
+  }
+}
+
+async function sendMessage(){
+  const content = document.getElementById('content').value.trim();
+  if(!content){ document.getElementById('sendHint').textContent = '发送状态：请先输入消息内容'; return; }
+  const btn = document.getElementById('sendBtn');
+  const hint = document.getElementById('sendHint');
+  btn.disabled = true;
+  btn.textContent = '发送中...';
+  hint.textContent = '发送状态：发送中';
+  await fetch('/api/visitor/message',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({conversation_id:conversationId,content})
+  });
+  document.getElementById('content').value='';
+  setStatus(visitorSettings.offline_mode ? '留言已提交，我们稍后联系你' : '消息已发送，客服会尽快回复');
+  hint.textContent = '发送状态：已发送';
+  btn.disabled = false;
+  btn.textContent = '发送';
+  loadMessages();
+}
+
+async function uploadFile(){
+  const file = document.getElementById('fileInput').files[0];
+  if(!file || !conversationId) return;
+  const btn = document.getElementById('uploadBtn');
+  const hint = document.getElementById('uploadHint');
+  btn.disabled = true;
+  btn.textContent = '上传中...';
+  hint.textContent = '上传状态：上传中';
+  const fd = new FormData();
+  fd.append('conversation_id', conversationId);
+  fd.append('file', file);
+  await fetch('/api/visitor/upload',{ method:'POST', body:fd });
+  document.getElementById('fileInput').value='';
+  document.getElementById('selectedFileText').textContent = '已选文件：未选择';
+  setStatus(visitorSettings.offline_mode ? '留言文件已提交，我们稍后查看' : '文件已上传，客服会尽快查看');
+  hint.textContent = '上传状态：已上传';
+  btn.disabled = false;
+  btn.textContent = '上传文件';
+  loadMessages();
+}
+
+async function submitRating(){
+  if(!conversationId) return;
+  const score = Number(document.getElementById('ratingScore').value || 5);
+  const comment = document.getElementById('ratingComment').value.trim();
+  const res = await fetch('/api/visitor/rating', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({ conversation_id: conversationId, score, comment })
+  });
+  const data = await res.json();
+  const hint = document.getElementById('ratingHint');
+  if (hint) hint.textContent = data?.ok ? `评价状态：已提交（${score}分）` : '评价状态：提交失败';
+}
+
+renderMeta();
+loadVisitorSettings().then(start);
+</script>
+</body>
+</html>

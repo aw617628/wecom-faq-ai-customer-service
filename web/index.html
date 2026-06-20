@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>客服登录</title>
+  <style>
+    body{font-family:sans-serif;background:#f6f7fb;display:flex;align-items:center;justify-content:center;height:100vh;margin:0}
+    .box{width:380px;background:#fff;padding:24px;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.08)}
+    input,button{width:100%;padding:12px;margin-top:10px;border-radius:10px;border:1px solid #ccc;box-sizing:border-box}
+    button{background:#2563eb;color:#fff;border:none;cursor:pointer}
+    .tip{color:#666;font-size:13px;margin-top:10px;line-height:1.6}
+    .error{color:#b91c1c;font-size:13px;margin-top:10px;display:none}
+  </style>
+</head>
+<body>
+<div class="box">
+  <h2>客服后台登录</h2>
+  <input id="username" placeholder="用户名" />
+  <input id="password" type="password" placeholder="密码" />
+  <button id="loginBtn" onclick="login()">登录</button>
+  <div class="error" id="errorText">登录失败，请检查用户名或密码</div>
+  <div class="tip">默认账号密码见 .env。登录成功后会进入客服工作台。</div>
+</div>
+<script>
+async function login(){
+  const username=document.getElementById('username').value.trim();
+  const password=document.getElementById('password').value.trim();
+  const btn=document.getElementById('loginBtn');
+  const err=document.getElementById('errorText');
+  err.style.display='none';
+  btn.disabled=true;
+  btn.textContent='登录中...';
+  try {
+    const res=await fetch('/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password})});
+    const data=await res.json();
+    if(data.ok){
+      localStorage.setItem('admin_token', data.token);
+      localStorage.setItem('admin_username', data.username || username);
+      location.href='/admin.html';
+    } else {
+      err.style.display='block';
+    }
+  } catch (e) {
+    err.textContent='登录请求失败，请稍后重试';
+    err.style.display='block';
+  } finally {
+    btn.disabled=false;
+    btn.textContent='登录';
+  }
+}
+
+document.getElementById('password').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') login();
+});
+</script>
+</body>
+</html>
